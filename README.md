@@ -4,8 +4,6 @@
 
 把 [ModelScope 魔搭社区](https://modelscope.cn/) 的 MCP、Skills 和 Agents 带进 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)。
 
-> Plugin topic: **https://github.com/topics/dsh-plugin**
-
 ## 功能
 
 - **MCP**：浏览 ModelScope 社区 MCP，查看传输方式与参数，一键导入 DSH。
@@ -35,7 +33,7 @@
 dsh plugin add /absolute/path/to/dsh-modelscope
 ```
 
-然后在新的 DSH 会话中打开 **插件**。本地目录安装会链接源码目录，因此发布或分享前请先构建：
+然后在新的 DSH 会话中打开 **插件**。本地目录安装会链接源码目录，因此修改源码后请先构建：
 
 ```bash
 pnpm install --ignore-scripts
@@ -46,11 +44,15 @@ pnpm run check
 
 ### 从 Release tarball 安装
 
-仓库的 GitHub Release 可附带预构建 `.tgz`。社区目录条目也应优先使用这个 tarball，避免安装期构建脚本。
+```bash
+dsh plugin add https://github.com/Warm-winter/dsh-modelscope/releases/download/v0.1.0/dsh-modelscope-0.1.0.tgz
+```
+
+Release 附件包含预构建的 Host、浏览器端和桥接文件，不需要在安装时运行构建脚本。
 
 ### 兼容性
 
-当前验证版本：**DSH 0.3.0-rc.4**。`package.json` 通过 `engines.dsh` 声明这一范围。DSH 插件 API 仍可能快速演进，升级 DSH 后请重新运行本仓库测试。
+当前适配版本：**DSH 0.3.0-rc.4**。`package.json` 通过 `engines.dsh` 声明这一范围。
 
 ## 配置 ModelScope 密钥
 
@@ -108,17 +110,7 @@ pnpm run check
 
 本次实际执行的检查、结果和未覆盖项记录在 [docs/TESTING.md](docs/TESTING.md)。
 
-## 参与社区
-
-本仓库按 [dsh-plugin topic](https://github.com/topics/dsh-plugin) 的社区约定准备。发布仓库后请：
-
-1. 为 GitHub 仓库添加 `dsh-plugin` topic。
-2. 确认仓库已创建至少 1 天，且 `package.json` 声明 `dsh.bundle`。
-3. 参照 [docs/community-submission.md](docs/community-submission.md) 向上游数据目录提交一个 `<owner>__<repo>.yml`。
-
-`description` 只陈述代码实际做到的功能，不写营销词。贡献分类建议为 `market`。
-
-## License
+## 许可证
 
 MIT。第三方组件许可见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
