@@ -1,0 +1,954 @@
+import React from 'react'
+
+const STYLE_ID = 'dsh-modelscope-styles'
+
+const CSS = `
+.dsms-root, .dsms-dialog, .dsms-overlay { color: var(--dsw-alias-label-primary); font-family: inherit; }
+.dsms-root { display:flex; flex-direction:column; gap:18px; padding:8px 4px 40px; width:100%; max-width:1180px; margin:0 auto; box-sizing:border-box; }
+.dsms-hero { display:flex; align-items:flex-start; justify-content:space-between; gap:20px; padding:22px 24px; border:1px solid var(--dsw-alias-border-l1); border-radius:14px; background:var(--dsw-alias-bg-layer-1); }
+.dsms-hero h1 { margin:0 0 6px; font-size:22px; line-height:1.25; font-weight:650; letter-spacing:-.02em; }
+.dsms-hero p { margin:0; color:var(--dsw-alias-label-secondary); font-size:13px; line-height:1.65; max-width:720px; }
+.dsms-brand { display:flex; align-items:center; gap:10px; margin-bottom:8px; color:var(--dsw-alias-brand-primary); font-size:12px; font-weight:650; letter-spacing:.08em; text-transform:uppercase; }
+.dsms-logo { width:22px; height:22px; border-radius:7px; display:inline-flex; align-items:center; justify-content:center; background:linear-gradient(135deg, var(--dsw-alias-brand-primary), #19a974); color:#fff; font-size:11px; font-weight:800; letter-spacing:0; }
+.dsms-hsearch { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:16px; }
+.dsms-connection { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:12px 16px; border-radius:12px; background:var(--dsw-alias-bg-layer-2); border:1px solid var(--dsw-alias-border-l1); font-size:13px; }
+.dsms-connection-main { display:flex; align-items:center; gap:10px; min-width:0; flex-wrap:wrap; }
+.dsms-connection strong { font-weight:600; }
+.dsms-connection span { color:var(--dsw-alias-label-secondary); }
+.dsms-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.dsms-button { appearance:none; border:1px solid var(--dsw-alias-border-l2); background:var(--dsw-alias-bg-layer-1); color:var(--dsw-alias-label-primary); border-radius:8px; padding:7px 12px; font:inherit; font-size:12px; line-height:1.2; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:6px; white-space:nowrap; transition:background .15s,border-color .15s,opacity .15s; }
+.dsms-button:hover { background:var(--dsw-alias-bg-layer-2); border-color:var(--dsw-alias-border-l2); }
+.dsms-button:focus-visible, .dsms-input:focus-visible, .dsms-select:focus-visible { outline:2px solid var(--dsw-alias-brand-primary); outline-offset:2px; }
+.dsms-button[disabled] { opacity:.45; cursor:not-allowed; }
+.dsms-button.primary { background:var(--dsw-alias-brand-primary); border-color:var(--dsw-alias-brand-primary); color:var(--dsw-alias-bg-base); }
+.dsms-button.primary:hover { filter:brightness(1.05); background:var(--dsw-alias-brand-primary); }
+.dsms-button.danger { color:var(--dsw-alias-state-error-primary); }
+.dsms-button.ghost { border-color:transparent; background:transparent; }
+.dsms-button.small { padding:5px 9px; font-size:11px; }
+.dsms-button.icon { width:30px; height:30px; padding:0; }
+.dsms-input, .dsms-select, .dsms-textarea { box-sizing:border-box; border:1px solid var(--dsw-alias-border-l2); background:var(--dsw-alias-bg-base); color:var(--dsw-alias-label-primary); border-radius:8px; padding:8px 10px; font:inherit; font-size:12px; min-height:34px; }
+.dsms-input::placeholder, .dsms-textarea::placeholder { color:var(--dsw-alias-label-secondary); opacity:.75; }
+.dsms-search { flex:1 1 240px; min-width:180px; max-width:420px; }
+.dsms-select { min-width:120px; }
+.dsms-textarea { width:100%; min-height:82px; resize:vertical; }
+.dsms-badge { display:inline-flex; align-items:center; gap:4px; border-radius:999px; padding:3px 8px; font-size:10.5px; line-height:1.2; font-weight:600; background:var(--dsw-alias-bg-layer-2); color:var(--dsw-alias-label-secondary); white-space:nowrap; }
+.dsms-badge.ok { background:color-mix(in srgb, var(--dsw-alias-state-success-primary) 14%, transparent); color:var(--dsw-alias-state-success-primary); }
+.dsms-badge.warn { background:color-mix(in srgb, var(--dsw-alias-state-warn-primary) 15%, transparent); color:var(--dsw-alias-state-warn-primary); }
+.dsms-badge.error { background:color-mix(in srgb, var(--dsw-alias-state-error-primary) 14%, transparent); color:var(--dsw-alias-state-error-primary); }
+.dsms-subtabs { display:flex; gap:4px; border-bottom:1px solid var(--dsw-alias-border-l1); padding-bottom:0; }
+.dsms-subtab { border:0; background:none; color:var(--dsw-alias-label-secondary); font:inherit; font-size:13px; padding:9px 12px 10px; cursor:pointer; border-bottom:2px solid transparent; }
+.dsms-subtab[aria-pressed="true"] { color:var(--dsw-alias-label-primary); border-bottom-color:var(--dsw-alias-brand-primary); font-weight:600; }
+.dsms-subtab:focus-visible { outline:2px solid var(--dsw-alias-brand-primary); outline-offset:-2px; border-radius:5px; }
+.dsms-section { display:flex; flex-direction:column; gap:12px; }
+.dsms-section-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.dsms-section-head h2 { margin:0; font-size:15px; font-weight:650; letter-spacing:-.01em; }
+.dsms-section-head p { margin:4px 0 0; color:var(--dsw-alias-label-secondary); font-size:12px; }
+.dsms-list { display:flex; flex-direction:column; border:1px solid var(--dsw-alias-border-l1); border-radius:12px; overflow:hidden; background:var(--dsw-alias-bg-layer-1); }
+.dsms-row { display:flex; align-items:flex-start; gap:14px; padding:14px 16px; border-top:1px solid var(--dsw-alias-border-l1); min-width:0; }
+.dsms-row:first-child { border-top:0; }
+.dsms-row:hover { background:var(--dsw-alias-bg-layer-2); }
+.dsms-row-main { min-width:0; flex:1; }
+.dsms-row-title { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.dsms-row-title strong { font-size:13px; font-weight:620; overflow-wrap:anywhere; }
+.dsms-row-desc { margin:5px 0 0; color:var(--dsw-alias-label-secondary); font-size:12.5px; line-height:1.55; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.dsms-meta { display:flex; gap:10px; flex-wrap:wrap; margin-top:6px; color:var(--dsw-alias-label-secondary); font-size:11px; }
+.dsms-monogram { width:36px; height:36px; flex:0 0 36px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:14px; color:var(--dsw-alias-brand-primary); background:color-mix(in srgb, var(--dsw-alias-brand-primary) 10%, var(--dsw-alias-bg-layer-2)); }
+.dsms-row-actions { display:flex; gap:6px; align-items:center; padding-top:1px; flex-wrap:wrap; justify-content:flex-end; }
+.dsms-empty { border:1px dashed var(--dsw-alias-border-l2); border-radius:12px; padding:30px 20px; text-align:center; color:var(--dsw-alias-label-secondary); font-size:12px; }
+.dsms-empty strong { display:block; color:var(--dsw-alias-label-primary); font-size:13px; margin-bottom:5px; }
+.dsms-error { border:1px solid color-mix(in srgb, var(--dsw-alias-state-error-primary) 32%, transparent); background:color-mix(in srgb, var(--dsw-alias-state-error-primary) 8%, transparent); color:var(--dsw-alias-state-error-primary); padding:10px 12px; border-radius:9px; font-size:12px; line-height:1.5; }
+.dsms-notice { border:1px solid var(--dsw-alias-border-l1); background:var(--dsw-alias-bg-layer-2); border-radius:9px; padding:10px 12px; font-size:12px; line-height:1.55; color:var(--dsw-alias-label-secondary); }
+.dsms-loading { display:flex; align-items:center; justify-content:center; gap:8px; padding:28px; color:var(--dsw-alias-label-secondary); font-size:12px; }
+.dsms-spin { width:14px; height:14px; border:2px solid var(--dsw-alias-border-l2); border-top-color:var(--dsw-alias-brand-primary); border-radius:50%; animation:dsms-spin .7s linear infinite; }
+@keyframes dsms-spin { to { transform:rotate(360deg); } }
+.dsms-overlay { position:fixed; inset:0; z-index:80; background:rgba(10,14,20,.42); display:flex; align-items:center; justify-content:center; padding:24px; box-sizing:border-box; }
+.dsms-dialog { width:min(680px, 100%); max-height:min(82vh, 760px); display:flex; flex-direction:column; background:var(--dsw-alias-bg-overlay); border:1px solid var(--dsw-alias-border-l2); border-radius:14px; box-shadow:0 24px 70px rgba(0,0,0,.28); overflow:hidden; }
+.dsms-dialog.wide { width:min(820px,100%); }
+.dsms-dialog-head { padding:18px 20px 14px; border-bottom:1px solid var(--dsw-alias-border-l1); display:flex; align-items:flex-start; justify-content:space-between; gap:16px; }
+.dsms-dialog-head h2 { margin:0; font-size:16px; font-weight:650; }
+.dsms-dialog-head p { margin:5px 0 0; color:var(--dsw-alias-label-secondary); font-size:12px; line-height:1.5; }
+.dsms-dialog-body { padding:18px 20px; overflow:auto; display:flex; flex-direction:column; gap:14px; }
+.dsms-dialog-foot { padding:12px 20px; border-top:1px solid var(--dsw-alias-border-l1); display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap; }
+.dsms-field { display:flex; flex-direction:column; gap:6px; }
+.dsms-field label { font-size:11px; font-weight:600; }
+.dsms-field small { color:var(--dsw-alias-label-secondary); font-size:11px; line-height:1.45; }
+.dsms-config { border:1px solid var(--dsw-alias-border-l1); border-radius:10px; padding:12px; display:flex; flex-direction:column; gap:9px; }
+.dsms-config-head { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.dsms-config code { font-family:ui-monospace, SFMono-Regular, Consolas, monospace; font-size:11px; word-break:break-all; }
+.dsms-issue { display:flex; gap:8px; padding:8px 0; border-top:1px solid var(--dsw-alias-border-l1); font-size:11.5px; line-height:1.5; }
+.dsms-issue:first-child { border-top:0; }
+.dsms-issue-dot { width:6px; height:6px; border-radius:50%; margin-top:6px; flex:0 0 6px; background:var(--dsw-alias-state-warn-primary); }
+.dsms-issue.info .dsms-issue-dot { background:var(--dsw-alias-brand-primary); }
+.dsms-steps { display:flex; flex-direction:column; gap:10px; }
+.dsms-step { display:flex; gap:10px; align-items:flex-start; font-size:12px; }
+.dsms-step-dot { width:16px; height:16px; flex:0 0 16px; border-radius:50%; border:1px solid var(--dsw-alias-border-l2); display:flex; align-items:center; justify-content:center; font-size:9px; color:var(--dsw-alias-label-secondary); margin-top:1px; }
+.dsms-step.done .dsms-step-dot { background:var(--dsw-alias-state-success-primary); border-color:var(--dsw-alias-state-success-primary); color:#fff; }
+.dsms-step small { display:block; color:var(--dsw-alias-label-secondary); margin-top:2px; }
+.dsms-more { display:flex; justify-content:center; padding-top:2px; }
+.dsms-tokenstate { width:8px; height:8px; border-radius:50%; background:var(--dsw-alias-state-idle-primary); flex:0 0 8px; }
+.dsms-tokenstate.ok { background:var(--dsw-alias-state-success-primary); }
+.dsms-tokenstate.error { background:var(--dsw-alias-state-error-primary); }
+.dsms-inline { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.dsms-check { display:flex; gap:8px; align-items:flex-start; font-size:12px; line-height:1.5; }
+.dsms-check input { margin-top:3px; }
+.dsms-muted { color:var(--dsw-alias-label-secondary); font-size:11px; }
+.dsms-toast { position:sticky; bottom:12px; align-self:flex-end; background:var(--dsw-alias-bg-overlay); border:1px solid var(--dsw-alias-border-l2); box-shadow:0 10px 30px rgba(0,0,0,.18); border-radius:9px; padding:10px 14px; font-size:12px; z-index:5; }
+.dsms-toast.error { color:var(--dsw-alias-state-error-primary); border-color:color-mix(in srgb, var(--dsw-alias-state-error-primary) 35%, transparent); }
+@media (max-width: 760px) {
+  .dsms-root { padding:4px 0 32px; }
+  .dsms-hero { padding:18px; flex-direction:column; }
+  .dsms-section-head { align-items:flex-start; flex-direction:column; }
+  .dsms-section-head > .dsms-button { align-self:flex-start; }
+  .dsms-row { flex-wrap:wrap; }
+  .dsms-row-actions { justify-content:flex-end; }
+  .dsms-overlay { padding:10px; align-items:flex-end; }
+  .dsms-dialog { max-height:90vh; border-radius:14px 14px 0 0; }
+  .dsms-connection { align-items:flex-start; flex-direction:column; }
+}
+`
+
+const STRINGS = {
+  zh: {
+    mcpTab: 'MCP',
+    skillsTab: 'Skills',
+    agentsTab: 'Agents',
+    brand: 'ModelScope × DeepSeek Harness',
+    mcpTitle: '把 ModelScope 的 MCP 带进 DSH',
+    mcpSubtitle: '同步你已部署的云服务，或从社区挑选 MCP。连接后即可在会话中直接调用其工具。',
+    skillsTitle: '安装 ModelScope Skills',
+    skillsSubtitle: '浏览社区技能，安装到 DSH 的用户技能目录。安装后新的会话即可发现这些技能。',
+    agentsTitle: '把 ModelScope Agent 转成 DSH 预设',
+    agentsSubtitle: '将可转换的角色提示、技能与 MCP 组装成 DSH 原生 Agent 预设，原框架不会在 DSH 中运行。',
+    configure: '配置密钥',
+    replaceKey: '更换密钥',
+    connected: '已连接',
+    notConfigured: '尚未配置 ModelScope 密钥',
+    tokenInvalid: 'ModelScope 密钥无效或已过期',
+    tokenUnverified: '无法验证密钥，请检查网络',
+    setupHint: '公开资源可以直接浏览；同步私有云部署与查看私有详情需要密钥。',
+    cloud: '我的云部署',
+    community: '社区 MCP',
+    syncAll: '一键同步云 MCP',
+    refresh: '刷新',
+    searchMcp: '搜索 MCP 名称、作者或用途',
+    searchSkill: '搜索技能名称或描述',
+    searchAgent: '搜索 Agent 名称或描述',
+    search: '搜索',
+    loading: '正在读取 ModelScope…',
+    noResult: '没有找到结果',
+    noResultHint: '换个关键词，或清空筛选后再试。',
+    loadMore: '加载更多',
+    install: '安装到 DSH',
+    installShort: '导入',
+    installed: '已安装',
+    notInstalled: '未安装',
+    installedTitle: '已导入 DSH',
+    installedEmpty: '还没有导入任何资源。',
+    update: '更新',
+    remove: '移除',
+    details: '详情',
+    close: '关闭',
+    cancel: '取消',
+    confirm: '确认',
+    tokenTitle: '配置 ModelScope 密钥',
+    tokenHint: '密钥只保存在 DSH 凭据库中，不会写入插件配置或日志。可前往 ModelScope 个人设置创建访问令牌。',
+    tokenPlaceholder: '粘贴 ModelScope 访问令牌',
+    saveAndVerify: '保存并验证',
+    verifying: '正在验证…',
+    tokenSaved: '密钥已验证并保存。',
+    tokenCleared: '密钥已清除。',
+    cloudEmpty: '还没有可读取的云部署 MCP。',
+    cloudHint: '在 ModelScope 部署 MCP 后，这里会显示可导入的 SSE 或 HTTP 连接。',
+    transports: '连接方式',
+    syncStarting: '正在启动同步…',
+    operation: '操作进度',
+    operationFailed: '操作失败',
+    operationDone: '操作完成',
+    needRestart: '需要重启 DSH 后生效。',
+    removeTitle: '移除已导入资源',
+    removeConfirm: '只会删除由本插件安装且未被修改的副本。继续吗？',
+    installedHint: '状态由 DSH 实际读取，不只是下载结果。',
+    detailLoading: '正在读取详情…',
+    compatibility: '兼容性',
+    persona: '角色提示',
+    skills: '技能',
+    mcps: 'MCP',
+    skipped: '未转换',
+    partial: '部分转换',
+    allowPartial: '只安装可转换的部分（未列出的内容不会导入）',
+    installAgent: '安装 Agent 预设',
+    license: '许可证',
+    source: '来源',
+    noConfig: '该资源没有可导入的连接配置。',
+    requiresInput: '需要填写',
+    secret: '密钥',
+    installFailed: '安装失败',
+    refreshed: '状态已刷新',
+    cloudSynced: '云 MCP 同步完成',
+    searchCapped: 'ModelScope 的 MCP 搜索最多返回前 100 条，请用关键词缩小范围。',
+    quickSync: '读取我在 ModelScope 已部署的云 MCP，一键写入 DSH。',
+    bridgeNote: 'SSE 会通过插件自带的本机桥接进程接入，不开放监听端口。',
+    skillNote: '将安装到 DSH 用户技能目录，新会话即可发现。',
+    emptyToken: '请输入密钥。',
+    clearToken: '清除密钥',
+    clearConfirm: '清除后，同步云部署和需要密钥的连接会停止工作，直到重新配置。继续吗？',
+    downloads: '次下载',
+    filterLabel: '按分类筛选',
+    filterAll: '全部分类',
+    filterBrowser: '浏览器',
+    filterSearch: '搜索',
+    filterDeveloper: '开发者工具',
+    filterCommunication: '沟通协作',
+    countUnit: '项',
+    statusInstalled: '已安装',
+    statusMissing: '缺失',
+    statusFailed: '失败',
+    statusRestart: '待重启',
+    statusOff: '已停用',
+    statusPending: '连接中',
+    statusModified: '已修改',
+    statusUnknown: '未知',
+  },
+  en: {
+    mcpTab: 'MCP',
+    skillsTab: 'Skills',
+    agentsTab: 'Agents',
+    brand: 'ModelScope × DeepSeek Harness',
+    mcpTitle: 'Bring ModelScope MCP into DSH',
+    mcpSubtitle: 'Sync the cloud servers you already deployed, or pick an MCP from the community. Its tools become available in your sessions.',
+    skillsTitle: 'Install ModelScope Skills',
+    skillsSubtitle: 'Browse community skills and install them into the DSH user skill directory for new sessions.',
+    agentsTitle: 'Convert a ModelScope Agent into a DSH preset',
+    agentsSubtitle: 'Compose convertible persona, skills and MCPs into a native DSH agent preset. The original framework does not run inside DSH.',
+    configure: 'Configure key',
+    replaceKey: 'Replace key',
+    connected: 'Connected',
+    notConfigured: 'ModelScope key is not configured',
+    tokenInvalid: 'The ModelScope key is invalid or expired',
+    tokenUnverified: 'Could not verify the key. Check your network.',
+    setupHint: 'Public resources can be browsed without a key. Private cloud sync and private details require one.',
+    cloud: 'My cloud servers',
+    community: 'Community MCP',
+    syncAll: 'Sync all cloud MCPs',
+    refresh: 'Refresh',
+    searchMcp: 'Search MCP name, author or purpose',
+    searchSkill: 'Search skills by name or description',
+    searchAgent: 'Search agents by name or description',
+    search: 'Search',
+    loading: 'Reading ModelScope…',
+    noResult: 'No results',
+    noResultHint: 'Try another keyword or clear the filters.',
+    loadMore: 'Load more',
+    install: 'Install into DSH',
+    installShort: 'Import',
+    installed: 'Installed',
+    notInstalled: 'Not installed',
+    installedTitle: 'Imported into DSH',
+    installedEmpty: 'Nothing has been imported yet.',
+    update: 'Update',
+    remove: 'Remove',
+    details: 'Details',
+    close: 'Close',
+    cancel: 'Cancel',
+    confirm: 'Confirm',
+    tokenTitle: 'Configure a ModelScope key',
+    tokenHint: 'The key is stored only in the DSH credential store, never in plugin config or logs. Create an access token in your ModelScope account settings.',
+    tokenPlaceholder: 'Paste a ModelScope access token',
+    saveAndVerify: 'Save and verify',
+    verifying: 'Verifying…',
+    tokenSaved: 'The key was verified and saved.',
+    tokenCleared: 'The key was removed.',
+    cloudEmpty: 'No deployed cloud MCPs found.',
+    cloudHint: 'Deploy an MCP in ModelScope and its SSE or HTTP connection will appear here.',
+    transports: 'Transports',
+    syncStarting: 'Starting sync…',
+    operation: 'Operation progress',
+    operationFailed: 'Operation failed',
+    operationDone: 'Operation complete',
+    needRestart: 'Restart DSH to apply this change.',
+    removeTitle: 'Remove imported resource',
+    removeConfirm: 'Only an unmodified copy installed by this plugin will be removed. Continue?',
+    installedHint: 'Status is read from DSH, not inferred from a download.',
+    detailLoading: 'Reading details…',
+    compatibility: 'Compatibility',
+    persona: 'Persona',
+    skills: 'Skills',
+    mcps: 'MCPs',
+    skipped: 'Skipped',
+    partial: 'Partial conversion',
+    allowPartial: 'Install only the convertible parts (unlisted content is not imported)',
+    installAgent: 'Install agent preset',
+    license: 'License',
+    source: 'Source',
+    noConfig: 'This resource has no importable connection configuration.',
+    requiresInput: 'Required',
+    secret: 'Secret',
+    installFailed: 'Install failed',
+    refreshed: 'Status refreshed',
+    cloudSynced: 'Cloud MCP sync complete',
+    searchCapped: 'ModelScope MCP search returns at most the first 100 matches. Narrow the query to see more.',
+    quickSync: 'Read the cloud MCPs you deployed in ModelScope and write them into DSH in one step.',
+    bridgeNote: 'SSE is bridged through a local stdio process owned by this plugin; no listening port is opened.',
+    skillNote: 'Installs into the DSH user skill directory for new sessions.',
+    emptyToken: 'Enter a key.',
+    clearToken: 'Clear key',
+    clearConfirm: 'Cloud sync and keyed connections will stop working until a key is configured again. Continue?',
+    downloads: 'downloads',
+    filterLabel: 'Filter by category',
+    filterAll: 'All categories',
+    filterBrowser: 'Browser',
+    filterSearch: 'Search',
+    filterDeveloper: 'Developer tools',
+    filterCommunication: 'Communication',
+    countUnit: 'items',
+    statusInstalled: 'Installed',
+    statusMissing: 'Missing',
+    statusFailed: 'Failed',
+    statusRestart: 'Restart needed',
+    statusOff: 'Disabled',
+    statusPending: 'Connecting',
+    statusModified: 'Modified',
+    statusUnknown: 'Unknown',
+  },
+}
+
+function useLang(ctx) {
+  const active = React.useSyncExternalStore(
+    (cb) => ctx.locale.subscribe(cb),
+    () => ctx.locale.getSnapshot().active,
+    () => 'en',
+  )
+  return { lang: String(active).toLowerCase().startsWith('zh') ? 'zh' : 'en', active }
+}
+
+function createApi(ctx) {
+  return {
+    async call(method, payload = {}, signal) {
+      const response = await fetch('/api/modelscope', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ method, payload }),
+        signal,
+      })
+      if (!response.ok) throw new Error(`ModelScope 请求失败（HTTP ${response.status}）。`)
+      const result = await response.json()
+      if (!result?.ok) {
+        const error = new Error(result?.error?.message || 'ModelScope request failed')
+        error.code = result?.error?.code
+        error.details = result?.error?.details
+        throw error
+      }
+      return result.value
+    },
+  }
+}
+
+function Icon({ name, size = 14 }) {
+  const paths = {
+    search: 'M10.8 4.2a6.6 6.6 0 1 0 0 13.2 6.6 6.6 0 0 0 0-13.2Zm0 2a4.6 4.6 0 1 1 0 9.2 4.6 4.6 0 0 1 0-9.2Zm4 10.6 4.2 4.2',
+    refresh: 'M19 8a7 7 0 1 0 .2 7.6M19 3v5h-5',
+    plus: 'M12 5v14M5 12h14',
+    close: 'M6 6l12 12M18 6 6 18',
+    check: 'm5 12 4 4L19 6',
+    chevron: 'm9 6 6 6-6 6',
+    arrow: 'M5 12h14m-6-6 6 6-6 6',
+    key: 'M14.5 9.5a4.5 4.5 0 1 1-4.4-4.5M14.5 9.5 20 4m-3 3 2 2',
+  }
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={paths[name] || paths.arrow} />
+    </svg>
+  )
+}
+
+function Styles() {
+  return <style id={STYLE_ID}>{CSS}</style>
+}
+
+function Button({ children, variant, size, icon, ...props }) {
+  return (
+    <button type="button" className={`dsms-button ${variant || ''} ${size || ''}`} {...props}>
+      {icon ? <Icon name={icon} size={size === 'small' ? 12 : 14} /> : null}
+      {children}
+    </button>
+  )
+}
+
+function Badge({ children, tone }) {
+  return <span className={`dsms-badge ${tone || ''}`}>{children}</span>
+}
+
+function Spinner({ text }) {
+  return <div className="dsms-loading"><span className="dsms-spin" />{text}</div>
+}
+
+function ErrorBox({ error }) {
+  return error ? <div className="dsms-error" role="alert">{error.message || String(error)}</div> : null
+}
+
+function Modal({ title, subtitle, children, footer, onClose, wide, closeLabel = 'Close' }) {
+  const dialogRef = React.useRef(null)
+  React.useEffect(() => {
+    const previous = document.activeElement
+    const node = dialogRef.current
+    const focusable = () => [...(node?.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])') || [])]
+    ;(node?.querySelector('[data-autofocus]') || focusable()[0])?.focus()
+    const onKey = (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        onClose?.()
+        return
+      }
+      if (event.key !== 'Tab') return
+      const items = focusable()
+      if (!items.length) return
+      const first = items[0]
+      const last = items[items.length - 1]
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault()
+        first.focus()
+      }
+    }
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      if (previous && typeof previous.focus === 'function') previous.focus()
+    }
+  }, [onClose])
+  return (
+    <div className="dsms-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose?.() }}>
+      <div ref={dialogRef} className={`dsms-dialog ${wide ? 'wide' : ''}`} role="dialog" aria-modal="true" aria-label={title}>
+        <div className="dsms-dialog-head">
+          <div><h2>{title}</h2>{subtitle ? <p>{subtitle}</p> : null}</div>
+          <Button variant="ghost" size="small icon" aria-label={closeLabel} onClick={onClose}><Icon name="close" /></Button>
+        </div>
+        <div className="dsms-dialog-body">{children}</div>
+        {footer ? <div className="dsms-dialog-foot">{footer}</div> : null}
+      </div>
+    </div>
+  )
+}
+
+function Monogram({ name }) {
+  const letter = (name || '?').trim().charAt(0).toUpperCase() || '?'
+  return <div className="dsms-monogram" aria-hidden="true">{letter}</div>
+}
+
+function stateText(t, state) {
+  return {
+    installed: t.statusInstalled,
+    missing: t.statusMissing,
+    failed: t.statusFailed,
+    'restart-required': t.statusRestart,
+    off: t.statusOff,
+    pending: t.statusPending,
+    connecting: t.statusPending,
+    modified: t.statusModified,
+    unknown: t.statusUnknown,
+  }[state] || state
+}
+
+function TokenDialog({ api, t, onClose, onSaved, status }) {
+  const [token, setToken] = React.useState('')
+  const [busy, setBusy] = React.useState(false)
+  const [error, setError] = React.useState(null)
+  const [message, setMessage] = React.useState('')
+  const [confirmClear, setConfirmClear] = React.useState(false)
+  const save = async () => {
+    if (!token.trim()) { setError(new Error(t.emptyToken)); return }
+    setBusy(true); setError(null); setMessage('')
+    try {
+      await api.call('setToken', { token: token.trim() })
+      setToken('')
+      setMessage(t.tokenSaved)
+      await onSaved?.()
+    } catch (err) { setError(err) } finally { setBusy(false) }
+  }
+  const clear = async () => {
+    setBusy(true); setError(null)
+    try { await api.call('clearToken'); setConfirmClear(false); setMessage(t.tokenCleared); await onSaved?.() } catch (err) { setError(err) } finally { setBusy(false) }
+  }
+  return (
+    <Modal title={t.tokenTitle} subtitle={t.tokenHint} closeLabel={t.close} onClose={busy ? () => {} : onClose} footer={
+      <>
+        {status?.tokenConfigured ? <Button variant="danger" onClick={() => setConfirmClear(true)} disabled={busy}>{t.clearToken}</Button> : null}
+        <Button onClick={onClose} disabled={busy}>{t.cancel}</Button>
+        <Button variant="primary" onClick={save} disabled={busy}>{busy ? t.verifying : t.saveAndVerify}</Button>
+      </>
+    }>
+      <div className="dsms-field">
+        <label htmlFor="dsms-token">{t.configure}</label>
+        <input id="dsms-token" data-autofocus className="dsms-input" type="password" autoComplete="off" spellCheck={false} value={token} onChange={(event) => setToken(event.target.value)} placeholder={t.tokenPlaceholder} disabled={busy} />
+      </div>
+      {status?.account?.username ? <div className="dsms-inline"><span className="dsms-tokenstate ok" /><span>{t.connected}: <strong>{status.account.username}</strong></span></div> : null}
+      <ErrorBox error={error} />
+      {message ? <div className="dsms-notice">{message}</div> : null}
+      {confirmClear ? <ConfirmDialog title={t.clearToken} message={t.clearConfirm} t={t} onClose={() => { if (!busy) setConfirmClear(false) }} onConfirm={clear} busy={busy} /> : null}
+    </Modal>
+  )
+}
+
+function OperationDialog({ api, id, t, onClose, onFinished }) {
+  const [state, setState] = React.useState(null)
+  const [error, setError] = React.useState(null)
+  React.useEffect(() => {
+    let cancelled = false
+    let timer
+    const tick = async () => {
+      try {
+        const value = await api.call('operation', { operationId: id })
+        if (cancelled) return
+        setError(null)
+        setState(value)
+        if (value.state === 'running') timer = setTimeout(tick, 700)
+        else onFinished?.(value)
+      } catch (err) {
+        if (!cancelled) {
+          setError(err)
+          timer = setTimeout(tick, 1500)
+        }
+      }
+    }
+    tick()
+    return () => { cancelled = true; clearTimeout(timer) }
+  }, [id])
+  const done = state?.state === 'done'
+  const failed = state?.state === 'failed' || state?.state === 'cancelled'
+  return (
+    <Modal title={t.operation} subtitle={state?.type === 'sync-cloud' ? t.cloud : t.install} closeLabel={t.close} onClose={onClose} footer={<Button onClick={onClose}>{t.close}</Button>}>
+      {!state && !error ? <Spinner text={t.loading} /> : null}
+      <ErrorBox error={error || (failed ? new Error(state?.error?.message || t.operationFailed) : null)} />
+      {state?.steps?.length ? (
+        <div className="dsms-steps">
+          {state.steps.map((step, index) => (
+            <div className={`dsms-step ${step.state === 'done' ? 'done' : ''}`} key={`${step.at}-${index}`}>
+              <span className="dsms-step-dot">{step.state === 'done' ? '✓' : ''}</span>
+              <div>{step.title}<small>{step.detail}</small></div>
+            </div>
+          ))}
+        </div>
+      ) : null}
+      {done ? <div className="dsms-notice">{t.operationDone}{state.result?.needsRestart ? ` ${t.needRestart}` : ''}</div> : null}
+    </Modal>
+  )
+}
+
+function ConfirmDialog({ title, message, t, onClose, onConfirm, busy }) {
+  return (
+    <Modal title={title} closeLabel={t.close} onClose={busy ? () => {} : onClose} footer={<><Button onClick={onClose} disabled={busy}>{t.cancel}</Button><Button variant="primary" onClick={onConfirm} disabled={busy}>{t.confirm}</Button></>}>
+      <div className="dsms-notice">{message}</div>
+    </Modal>
+  )
+}
+
+function SetupBanner({ status, t, onConfigure }) {
+  const state = status?.tokenState
+  const ok = state === 'valid'
+  const text = ok ? `${t.connected}${status?.account?.username ? ` · ${status.account.username}` : ''}`
+    : state === 'invalid' ? t.tokenInvalid
+      : state === 'unverified' ? t.tokenUnverified
+        : t.notConfigured
+  return (
+    <div className="dsms-connection">
+      <div className="dsms-connection-main">
+        <span className={`dsms-tokenstate ${ok ? 'ok' : state === 'invalid' ? 'error' : ''}`} />
+        <strong>{text}</strong>
+        {!ok ? <span>{t.setupHint}</span> : null}
+      </div>
+      <div className="dsms-actions">
+        <Button size="small" icon="key" onClick={onConfigure}>{status?.tokenConfigured ? t.replaceKey : t.configure}</Button>
+      </div>
+    </div>
+  )
+}
+
+function InstalledSection({ api, t, kind, entries, onChanged, onOperation }) {
+  const items = entries.filter((entry) => entry.kind === kind)
+  const [removing, setRemoving] = React.useState(null)
+  const [busy, setBusy] = React.useState(false)
+  const [actionError, setActionError] = React.useState(null)
+  const remove = async () => {
+    setBusy(true); setActionError(null)
+    try {
+      const result = await api.call('start', { type: 'remove', installationId: removing.id })
+      onOperation(result.operationId)
+      setRemoving(null)
+      onChanged?.()
+    } catch (err) { setActionError(err) } finally { setBusy(false) }
+  }
+  const update = async (entry) => {
+    if (busy) return
+    setBusy(true); setActionError(null)
+    try {
+      const result = await api.call('start', { type: 'update', installationId: entry.id })
+      onOperation(result.operationId)
+      onChanged?.()
+    } catch (err) { setActionError(err) } finally { setBusy(false) }
+  }
+  return (
+    <section className="dsms-section">
+      <div className="dsms-section-head">
+        <div><h2>{t.installedTitle}</h2><p>{t.installedHint}</p></div>
+        <Badge>{items.length} {t.countUnit}</Badge>
+      </div>
+      <ErrorBox error={actionError} />
+      {!items.length ? <div className="dsms-empty"><strong>{t.installedEmpty}</strong></div> : (
+        <div className="dsms-list">
+          {items.map((entry) => {
+            const state = entry.live?.state || entry.state
+            const tone = ['installed'].includes(state) ? 'ok' : ['failed', 'missing'].includes(state) ? 'error' : 'warn'
+            return (
+              <div className="dsms-row" key={entry.id}>
+                <Monogram name={entry.name} />
+                <div className="dsms-row-main">
+                  <div className="dsms-row-title"><strong>{entry.name}</strong><Badge tone={tone}>{stateText(t, state)}</Badge></div>
+                  <div className="dsms-meta"><span>{entry.sourceId}</span><span>{new Date(entry.updatedAt).toLocaleString()}</span></div>
+                  {entry.live?.error || entry.error ? <div className="dsms-error" style={{ marginTop: 8 }}>{entry.live?.error || entry.error}</div> : null}
+                </div>
+                <div className="dsms-row-actions">
+                  <Button size="small" onClick={() => update(entry)} disabled={busy}>{t.update}</Button>
+                  <Button size="small" variant="danger" onClick={() => setRemoving(entry)} disabled={busy}>{t.remove}</Button>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      )}
+      {removing ? <ConfirmDialog title={t.removeTitle} message={`${removing.name}\n\n${t.removeConfirm}`} t={t} onClose={() => setRemoving(null)} onConfirm={remove} busy={busy} /> : null}
+    </section>
+  )
+}
+
+function ResourceRow({ item, t, badges, onOpen, onInstall }) {
+  return (
+    <div className="dsms-row">
+      <Monogram name={item.name || item.id} />
+      <div className="dsms-row-main">
+        <div className="dsms-row-title"><strong>{item.name || item.id}</strong>{badges}</div>
+        {item.description ? <p className="dsms-row-desc">{item.description}</p> : null}
+        <div className="dsms-meta">
+          <span>{item.id}</span>
+          {item.framework ? <span>{item.framework}</span> : null}
+          {item.downloads ? <span>{item.downloads} {t.downloads}</span> : null}
+        </div>
+      </div>
+      <div className="dsms-row-actions">
+        <Button size="small" onClick={onOpen}>{t.details}</Button>
+        {onInstall ? <Button size="small" variant="primary" onClick={onInstall}>{t.installShort}</Button> : null}
+      </div>
+    </div>
+  )
+}
+
+function DetailDialog({ api, t, kind, id, onClose, onOperation }) {
+  const [detail, setDetail] = React.useState(null)
+  const [error, setError] = React.useState(null)
+  const [busy, setBusy] = React.useState(false)
+  const [inputs, setInputs] = React.useState({})
+  const [allowPartial, setAllowPartial] = React.useState(false)
+  const [selectedConfig, setSelectedConfig] = React.useState(0)
+  React.useEffect(() => {
+    api.call('detail', { kind, id }).then(setDetail).catch(setError)
+  }, [kind, id])
+  const start = async (payload) => {
+    setBusy(true); setError(null)
+    try {
+      const result = await api.call('start', { type: 'install', ...payload })
+      onOperation(result.operationId)
+      onClose()
+    } catch (err) { setError(err) } finally { setBusy(false) }
+  }
+  const installSkill = () => start({ kind: 'skill', id })
+  const installAgent = () => start({ kind: 'agent', id, options: { allowPartial } })
+  const installMcp = (config) => start({ kind: 'mcp', id, options: { configIndex: config.index, inputs } })
+  const config = detail?.preflight?.configs?.[selectedConfig]
+  return (
+    <Modal title={detail?.name || id} subtitle={detail?.id} closeLabel={t.close} onClose={busy ? () => {} : onClose} wide footer={<Button onClick={onClose} disabled={busy}>{t.close}</Button>}>
+      {!detail && !error ? <Spinner text={t.detailLoading} /> : null}
+      <ErrorBox error={error} />
+      {detail ? (
+        <>
+          {detail.description ? <p style={{ margin: 0, fontSize: 13, lineHeight: 1.65, color: 'var(--dsw-alias-label-secondary)' }}>{detail.description}</p> : null}
+          <div className="dsms-meta">
+            {detail.license ? <span>{t.license}: {detail.license}</span> : null}
+            {detail.framework ? <span>{detail.framework}</span> : null}
+            {detail.sourceUrl ? <a href={detail.sourceUrl} target="_blank" rel="noreferrer">{t.source}</a> : null}
+          </div>
+          {kind === 'skill' ? (
+            <div className="dsms-config">
+              <div className="dsms-config-head"><strong>{detail.preflight?.skillName}</strong><Badge tone="ok">{t.install}</Badge></div>
+              <div className="dsms-muted">{t.skillNote}</div>
+              <Button variant="primary" onClick={installSkill} disabled={busy}>{busy ? t.loading : t.install}</Button>
+            </div>
+          ) : null}
+          {kind === 'agent' ? (
+            <div className="dsms-config">
+              <div className="dsms-config-head"><strong>{t.compatibility}</strong><Badge tone={detail.preflight?.partial ? 'warn' : 'ok'}>{detail.preflight?.partial ? t.partial : t.installed}</Badge></div>
+              <div className="dsms-meta">
+                <span>{t.persona}: {detail.preflight?.counts?.personaFiles || 0}</span>
+                <span>{t.skills}: {detail.preflight?.counts?.skills || 0}</span>
+                <span>{t.mcps}: {detail.preflight?.counts?.mcps || 0}</span>
+                <span>{t.skipped}: {detail.preflight?.counts?.skippedMcps || 0}</span>
+              </div>
+              {(detail.preflight?.issues || []).map((issue, index) => (
+                <div className={`dsms-issue ${issue.level}`} key={index}><span className="dsms-issue-dot" /><span>{issue.text}</span></div>
+              ))}
+              {detail.preflight?.commands?.length ? <div className="dsms-notice" style={{ whiteSpace: 'pre-wrap' }}>{detail.preflight.commands.map((command) => `${command.name}: ${command.command} ${(command.args || []).join(' ')}`).join('\n')}</div> : null}
+              {detail.preflight?.partial ? <label className="dsms-check"><input type="checkbox" checked={allowPartial} onChange={(event) => setAllowPartial(event.target.checked)} /><span>{t.allowPartial}</span></label> : null}
+              <Button variant="primary" onClick={installAgent} disabled={busy || (detail.preflight?.partial && !allowPartial)}>{busy ? t.loading : t.installAgent}</Button>
+            </div>
+          ) : null}
+          {kind === 'mcp' ? (
+            detail.preflight?.configs?.length ? (
+              <>
+                <div className="dsms-field">
+                  <label>{t.transports}</label>
+                  <select className="dsms-select" value={selectedConfig} onChange={(event) => setSelectedConfig(Number(event.target.value))}>
+                    {detail.preflight.configs.map((item, index) => <option key={index} value={index}>{item.transport} · {item.command || item.urlHint || item.serverName}</option>)}
+                  </select>
+                </div>
+                {config ? (
+                  <div className="dsms-config">
+                    <div className="dsms-config-head"><strong>{config.serverName}</strong><Badge tone={config.supported ? 'ok' : 'error'}>{config.transport}</Badge></div>
+                    {config.command ? <code>{config.command} {(config.parameters || []).length ? '' : ''}</code> : null}
+                    {config.urlHint ? <code>{config.urlHint}</code> : null}
+                    {(config.parameters || []).map((parameter) => (
+                      <div className="dsms-field" key={parameter.key}>
+                        <label>{parameter.name || parameter.key}{parameter.required ? ` · ${t.requiresInput}` : ''}{parameter.secret ? ` · ${t.secret}` : ''}</label>
+                        <input className="dsms-input" type={parameter.secret ? 'password' : 'text'} value={inputs[parameter.key] || ''} onChange={(event) => setInputs((current) => ({ ...current, [parameter.key]: event.target.value }))} />
+                        {parameter.description ? <small>{parameter.description}</small> : null}
+                      </div>
+                    ))}
+                    <Button variant="primary" onClick={() => installMcp(config)} disabled={busy || !config.supported}>{busy ? t.loading : t.install}</Button>
+                  </div>
+                ) : null}
+              </>
+            ) : <div className="dsms-notice">{t.noConfig}</div>
+          ) : null}
+          {detail.readme ? <details><summary className="dsms-muted">{t.details}</summary><pre style={{ whiteSpace: 'pre-wrap', fontSize: 11, lineHeight: 1.6, maxHeight: 260, overflow: 'auto' }}>{detail.readme}</pre></details> : null}
+        </>
+      ) : null}
+    </Modal>
+  )
+}
+
+function useResourceSearch(api, kind, query, category) {
+  const [items, setItems] = React.useState([])
+  const [page, setPage] = React.useState(1)
+  const [total, setTotal] = React.useState(0)
+  const [capped, setCapped] = React.useState(false)
+  const [loading, setLoading] = React.useState(false)
+  const [error, setError] = React.useState(null)
+  const [revision, setRevision] = React.useState(0)
+  const load = async (nextPage, replace) => {
+    setLoading(true); setError(null)
+    try {
+      const result = await api.call('search', { kind, query, page: nextPage, category })
+      setItems((current) => replace ? result.items : [...current, ...result.items])
+      setPage(nextPage); setTotal(result.total)
+      setCapped(result.capped === true)
+    } catch (err) { setError(err) } finally { setLoading(false) }
+  }
+  React.useEffect(() => {
+    const timer = setTimeout(() => load(1, true), 260)
+    return () => clearTimeout(timer)
+  }, [query, category, revision])
+  return { items, page, total, capped, loading, error, loadMore: () => load(page + 1, false), refresh: () => setRevision((x) => x + 1) }
+}
+
+function ExplorerPage({ ctx, api, kind, t }) {
+  const [status, setStatus] = React.useState(null)
+  const [entries, setEntries] = React.useState([])
+  const [tokenOpen, setTokenOpen] = React.useState(false)
+  const [detailId, setDetailId] = React.useState(null)
+  const [operationId, setOperationId] = React.useState(null)
+  const [query, setQuery] = React.useState('')
+  const [category, setCategory] = React.useState('')
+  const [toast, setToast] = React.useState(null)
+  const [pageError, setPageError] = React.useState(null)
+  const search = useResourceSearch(api, kind, query, category)
+  const [cloudEntries, setCloudEntries] = React.useState([])
+  const [cloudLoading, setCloudLoading] = React.useState(false)
+  const [cloudError, setCloudError] = React.useState(null)
+  const [mcpMode, setMcpMode] = React.useState('cloud')
+  const refreshStatus = async () => {
+    try { setStatus(await api.call('status')); setPageError(null) } catch (err) { setPageError(err); throw err }
+  }
+  const refreshInstalled = async () => {
+    try { setEntries(await api.call('installations')) } catch (err) { setPageError(err); throw err }
+  }
+  const refreshCloud = async () => {
+    if (kind !== 'mcp' || !status?.tokenConfigured) return
+    setCloudLoading(true); setCloudError(null)
+    try { setCloudEntries(await api.call('cloud')) } catch (err) { setCloudError(err) } finally { setCloudLoading(false) }
+  }
+  React.useEffect(() => { refreshStatus().catch(() => {}); refreshInstalled().catch(() => {}) }, [])
+  React.useEffect(() => { if (kind === 'mcp' && status?.tokenConfigured) refreshCloud() }, [status?.tokenConfigured])
+  React.useEffect(() => {
+    if (!toast) return
+    const timer = setTimeout(() => setToast(null), 4200)
+    return () => clearTimeout(timer)
+  }, [toast])
+  const onOperation = (id) => setOperationId(id)
+  const afterOperation = async (op) => {
+    await Promise.all([refreshStatus(), refreshInstalled()]).catch(() => {})
+    if (kind === 'mcp') refreshCloud()
+    if (search.items?.length) search.refresh()
+    if (op?.state === 'done') setToast({ text: kind === 'mcp' && op.type === 'sync-cloud' ? t.cloudSynced : t.operationDone, tone: 'ok' })
+  }
+  const title = kind === 'mcp' ? t.mcpTitle : kind === 'skill' ? t.skillsTitle : t.agentsTitle
+  const subtitle = kind === 'mcp' ? t.mcpSubtitle : kind === 'skill' ? t.skillsSubtitle : t.agentsSubtitle
+  const placeholder = kind === 'mcp' ? t.searchMcp : kind === 'skill' ? t.searchSkill : t.searchAgent
+  const startSync = async () => {
+    try {
+      const result = await api.call('start', { type: 'sync-cloud' })
+      onOperation(result.operationId)
+    } catch (err) { setToast({ text: err.message, tone: 'error' }) }
+  }
+  const installCloud = async (entry, endpoint) => {
+    try {
+      const result = await api.call('start', { type: 'install', kind: 'mcp', id: entry.id, options: { cloud: true, endpointId: endpoint.endpointId } })
+      onOperation(result.operationId)
+    } catch (err) { setToast({ text: err.message, tone: 'error' }) }
+  }
+  const installSkillDirect = async (item) => {
+    try {
+      const result = await api.call('start', { type: 'install', kind: 'skill', id: item.id })
+      onOperation(result.operationId)
+    } catch (err) { setToast({ text: err.message, tone: 'error' }) }
+  }
+  const refreshAll = async () => {
+    setPageError(null)
+    try {
+      await Promise.all([refreshStatus(), refreshInstalled()])
+      search.refresh()
+      if (kind === 'mcp') await refreshCloud()
+      setToast({ text: t.refreshed, tone: 'ok' })
+    } catch (err) {
+      setToast({ text: err.message, tone: 'error' })
+    }
+  }
+  return (
+    <div className="dsms-root">
+      <Styles />
+      <header className="dsms-hero">
+        <div>
+          <div className="dsms-brand"><span className="dsms-logo">M</span>{t.brand}</div>
+          <h1>{title}</h1>
+          <p>{subtitle}</p>
+        </div>
+        <div className="dsms-actions">
+          <Button icon="refresh" onClick={refreshAll}>{t.refresh}</Button>
+        </div>
+      </header>
+      <SetupBanner status={status} t={t} onConfigure={() => setTokenOpen(true)} />
+      <ErrorBox error={pageError} />
+      {kind === 'mcp' ? (
+        <>
+          <div className="dsms-subtabs" role="group" aria-label={t.mcpTab}>
+            <button type="button" className="dsms-subtab" aria-pressed={mcpMode === 'cloud'} onClick={() => setMcpMode('cloud')}>{t.cloud}</button>
+            <button type="button" className="dsms-subtab" aria-pressed={mcpMode === 'community'} onClick={() => setMcpMode('community')}>{t.community}</button>
+          </div>
+          {mcpMode === 'cloud' ? (
+            <section className="dsms-section">
+              <div className="dsms-section-head">
+                <div><p>{t.quickSync}</p></div>
+                <Button variant="primary" size="small" onClick={startSync} disabled={!status?.tokenConfigured}>{t.syncAll}</Button>
+              </div>
+              {!status?.tokenConfigured ? <div className="dsms-empty"><strong>{t.notConfigured}</strong><span>{t.setupHint}</span></div> : null}
+              <ErrorBox error={cloudError} />
+              {cloudLoading ? <Spinner text={t.loading} /> : null}
+              {!cloudLoading && status?.tokenConfigured && !cloudEntries.length ? <div className="dsms-empty"><strong>{t.cloudEmpty}</strong><span>{t.cloudHint}</span></div> : null}
+              {cloudEntries.length ? (
+                <div className="dsms-list">
+                  {cloudEntries.map((entry) => (
+                    <div className="dsms-row" key={entry.id}>
+                      <Monogram name={entry.name} />
+                      <div className="dsms-row-main">
+                        <div className="dsms-row-title"><strong>{entry.name}</strong>{entry.installed ? <Badge tone="ok">{t.installed}</Badge> : null}</div>
+                        {entry.description ? <p className="dsms-row-desc">{entry.description}</p> : null}
+                        <div className="dsms-meta">{(entry.endpoints || []).map((endpoint) => <span key={endpoint.endpointId}>{endpoint.transport === 'sse' ? 'SSE' : 'HTTP'} · {endpoint.hint}{endpoint.authRequired ? ' · key' : ''}{endpoint.expiration ? ` · ${endpoint.expiration}` : ''}</span>)}</div>
+                      </div>
+                      <div className="dsms-row-actions">
+                        {(entry.endpoints || []).filter((endpoint) => endpoint.accessible).map((endpoint) => <Button key={endpoint.endpointId} size="small" variant="primary" onClick={() => installCloud(entry, endpoint)}>{endpoint.transport === 'sse' ? 'SSE' : 'HTTP'} {t.installShort}</Button>)}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+            </section>
+          ) : (
+            <section className="dsms-section">
+              <div className="dsms-hsearch">
+                <input className="dsms-input dsms-search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={placeholder} aria-label={placeholder} />
+                <Button icon="search" onClick={search.refresh}>{t.search}</Button>
+                <select className="dsms-select" value={category} onChange={(event) => setCategory(event.target.value)} aria-label={t.filterLabel}>
+                  <option value="">{t.filterAll}</option><option value="browser-automation">{t.filterBrowser}</option><option value="search">{t.filterSearch}</option><option value="developer-tools">{t.filterDeveloper}</option><option value="communication">{t.filterCommunication}</option>
+                </select>
+              </div>
+              {search.capped ? <div className="dsms-notice">{t.searchCapped}</div> : null}
+              <ErrorBox error={search.error} />
+              {search.loading && !search.items.length ? <Spinner text={t.loading} /> : null}
+              {!search.loading && !search.items.length ? <div className="dsms-empty"><strong>{t.noResult}</strong><span>{t.noResultHint}</span></div> : null}
+              {search.items.length ? (
+                <div className="dsms-list">
+                  {search.items.map((item) => <ResourceRow key={item.id} item={item} t={t} badges={item.hosted ? <Badge>Hosted</Badge> : null} onOpen={() => setDetailId(item.id)} />)}
+                </div>
+              ) : null}
+              {search.items.length && search.items.length < search.total ? <div className="dsms-more"><Button onClick={search.loadMore} disabled={search.loading}>{search.loading ? t.loading : t.loadMore}</Button></div> : null}
+            </section>
+          )}
+        </>
+      ) : (
+        <section className="dsms-section">
+          <div className="dsms-hsearch">
+            <input className="dsms-input dsms-search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={placeholder} aria-label={placeholder} />
+            <Button icon="search" onClick={search.refresh}>{t.search}</Button>
+          </div>
+          <ErrorBox error={search.error} />
+          {search.loading && !search.items.length ? <Spinner text={t.loading} /> : null}
+          {!search.loading && !search.items.length ? <div className="dsms-empty"><strong>{t.noResult}</strong><span>{t.noResultHint}</span></div> : null}
+          {search.items.length ? (
+            <div className="dsms-list">
+              {search.items.map((item) => (
+                <ResourceRow key={item.id} item={item} t={t} badges={kind === 'agent' && item.framework ? <Badge>{item.framework}</Badge> : null} onOpen={() => setDetailId(item.id)} onInstall={kind === 'skill' ? () => installSkillDirect(item) : null} />
+              ))}
+            </div>
+          ) : null}
+          {search.items.length && search.items.length < search.total ? <div className="dsms-more"><Button onClick={search.loadMore} disabled={search.loading}>{search.loading ? t.loading : t.loadMore}</Button></div> : null}
+        </section>
+      )}
+      <InstalledSection api={api} t={t} kind={kind} entries={entries} onChanged={() => { Promise.all([refreshInstalled(), refreshStatus()]).catch(() => {}); if (kind === 'mcp') refreshCloud() }} onOperation={onOperation} />
+      {toast ? <div className={`dsms-toast ${toast.tone === 'error' ? 'error' : ''}`} role={toast.tone === 'error' ? 'alert' : 'status'}>{toast.text}</div> : null}
+      {tokenOpen ? <TokenDialog api={api} t={t} status={status} onClose={() => setTokenOpen(false)} onSaved={async () => { await refreshStatus(); if (kind === 'mcp') refreshCloud() }} /> : null}
+      {detailId ? <DetailDialog api={api} t={t} kind={kind} id={detailId} onClose={() => setDetailId(null)} onOperation={onOperation} /> : null}
+      {operationId ? <OperationDialog api={api} t={t} id={operationId} onClose={() => { setOperationId(null); afterOperation(null) }} onFinished={afterOperation} /> : null}
+    </div>
+  )
+}
+
+function makePage(ctx, api, kind) {
+  return function ModelScopePage() {
+    const { lang } = useLang(ctx)
+    const t = STRINGS[lang] || STRINGS.en
+    return <ExplorerPage ctx={ctx} api={api} kind={kind} t={t} />
+  }
+}
+
+export default {
+  inject: ['slots', 'locale', 'connection'],
+  apply(ctx) {
+    const api = createApi(ctx)
+    ctx.slots.inject('plugins.tab', () => {
+      const disposers = [
+        ctx.slots.register({ name: 'plugins.tab', id: 'modelscope-mcp', order: 20, label: () => (String(ctx.locale.getSnapshot().active).startsWith('zh') ? 'MCP' : 'MCP') }, makePage(ctx, api, 'mcp')),
+        ctx.slots.register({ name: 'plugins.tab', id: 'modelscope-skills', order: 21, label: () => (String(ctx.locale.getSnapshot().active).startsWith('zh') ? 'Skills' : 'Skills') }, makePage(ctx, api, 'skill')),
+        ctx.slots.register({ name: 'plugins.tab', id: 'modelscope-agents', order: 22, label: () => (String(ctx.locale.getSnapshot().active).startsWith('zh') ? 'Agents' : 'Agents') }, makePage(ctx, api, 'agent')),
+      ]
+      return () => disposers.forEach((dispose) => dispose())
+    })
+  },
+}

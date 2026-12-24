@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "ModelScope 导入中心",
+    "description": "浏览 ModelScope 的 MCP、Skills 与 Agents，同步已部署的云 MCP，并一键导入 DeepSeek Harness。",
+    "detail": "docs/DETAIL.zh.md"
+  }
+}

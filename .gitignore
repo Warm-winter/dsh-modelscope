@@ -1,0 +1,13 @@
+node_modules/
+.playwright-cli/
+artifacts/
+*.log
+.env
+.env.*
+.credentials.yaml
+.DS_Store
+Thumbs.db
+
+# Locally supplied reference material, not part of the plugin package.
+ModelScope-API.json
+DSH插件贡献指南.md

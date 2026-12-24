@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="ModelScope Hub">
+  <defs>
+    <linearGradient id="g" x1="18" y1="12" x2="112" y2="118" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#3B82F6"/>
+      <stop offset="1" stop-color="#10B981"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="30" fill="url(#g)"/>
+  <path d="M35 84V46h11l18 22 18-22h11v38H81V63L64 84 47 63v21H35Z" fill="#fff"/>
+  <circle cx="96" cy="35" r="9" fill="#fff" opacity=".92"/>
+</svg>

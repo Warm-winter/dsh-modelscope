@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "ModelScope Hub",
+    "description": "Browse ModelScope MCP servers, skills and agents, sync deployed cloud MCPs, and install them into DeepSeek Harness.",
+    "detail": "docs/DETAIL.md"
+  }
+}
