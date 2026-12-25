@@ -57,7 +57,7 @@ pnpm run check
 ### 从 Release tarball 安装
 
 ```bash
-dsh plugin add https://github.com/Warm-winter/dsh-modelscope/releases/download/v0.2.0/dsh-modelscope-hub-0.2.0.tgz
+dsh plugin add https://github.com/Warm-winter/dsh-modelscope-hub/releases/download/v0.2.0/dsh-modelscope-hub-0.2.0.tgz
 ```
 
 Release 附件包含预构建的 Host、浏览器端和桥接文件，不需要在安装时运行构建脚本。

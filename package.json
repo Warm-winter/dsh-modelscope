@@ -6,11 +6,11 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Warm-winter/dsh-modelscope.git"
+    "url": "git+https://github.com/Warm-winter/dsh-modelscope-hub.git"
   },
-  "homepage": "https://github.com/Warm-winter/dsh-modelscope#readme",
+  "homepage": "https://github.com/Warm-winter/dsh-modelscope-hub#readme",
   "bugs": {
-    "url": "https://github.com/Warm-winter/dsh-modelscope/issues"
+    "url": "https://github.com/Warm-winter/dsh-modelscope-hub/issues"
   },
   "main": "./dist/host.js",
   "exports": {

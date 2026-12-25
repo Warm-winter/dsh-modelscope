@@ -48,14 +48,14 @@ npm pack
 
 The install-by-URL example in the README uses:
 
-`https://github.com/Warm-winter/dsh-modelscope/releases/download/v0.2.0/dsh-modelscope-hub-0.2.0.tgz`
+`https://github.com/Warm-winter/dsh-modelscope-hub/releases/download/v0.2.0/dsh-modelscope-hub-0.2.0.tgz`
 
 ## Marketplace compatibility
 
 An index entry should point to this repository and its npm package/version, using these supplied fields:
 
 - package: `dsh-modelscope-hub`, version `0.2.0`
-- repository: `https://github.com/Warm-winter/dsh-modelscope`
+- repository: `https://github.com/Warm-winter/dsh-modelscope-hub`
 - license: MIT
 - keywords include `deepseek-harness`, `dsh-plugin`, `modelscope`, `mcp`, `skills`, `agents`
 - localized titles: 中文 **魔搭社区**, English **ModelScope**

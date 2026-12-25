@@ -30,9 +30,9 @@
         "zh": "在统一的插件页中导入魔搭社区 MCP、Skills 与官方 DSH 模式。"
       },
       "author": "Warm-winter",
-      "homepage": "https://github.com/Warm-winter/dsh-modelscope",
+      "homepage": "https://github.com/Warm-winter/dsh-modelscope-hub",
       "repository": {
-        "url": "https://github.com/Warm-winter/dsh-modelscope"
+        "url": "https://github.com/Warm-winter/dsh-modelscope-hub"
       },
       "metadata": {
         "category": "market",
