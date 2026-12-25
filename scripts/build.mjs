@@ -4,6 +4,7 @@ import path from 'node:path'
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..')
 const dist = path.join(root, 'dist')
+const manifest = JSON.parse(await fs.readFile(path.join(root, 'package.json'), 'utf8'))
 
 await fs.rm(dist, { recursive: true, force: true })
 await fs.mkdir(dist, { recursive: true })
@@ -17,6 +18,7 @@ await build({
   target: 'node22',
   sourcemap: false,
   legalComments: 'none',
+  define: { __DSH_MODELSCOPE_VERSION__: JSON.stringify(manifest.version) },
   banner: { js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);" },
 })
 
@@ -46,7 +48,7 @@ const clientResult = await build({
 })
 
 const code = clientResult.outputFiles[0].text.replace(/\n\/\/# sourceMappingURL=.*$/, '')
-const wrapped = `window.__ModuleLoader__.load({\n  id: "dsh-modelscope",\n  factory(require) {\n    var module = { exports: {} };\n    var exports = module.exports;\n${code}\n    return module.exports;\n  }\n});\n`
+const wrapped = `window.__ModuleLoader__.load({\n  id: ${JSON.stringify(manifest.name)},\n  factory(require) {\n    var module = { exports: {} };\n    var exports = module.exports;\n${code}\n    return module.exports;\n  }\n});\n`
 await fs.writeFile(path.join(dist, 'client.js'), wrapped)
 
 console.log('built dist/host.js, dist/client.js, dist/sse-bridge.mjs')

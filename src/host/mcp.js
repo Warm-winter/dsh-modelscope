@@ -3,7 +3,8 @@ import { promises as fs } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const packageRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const moduleDir = path.dirname(fileURLToPath(import.meta.url))
+const distDir = path.basename(moduleDir) === 'dist' ? moduleDir : path.resolve(moduleDir, '..', '..', 'dist')
 
 function shortHash(value) {
   return createHash('sha256').update(value).digest('hex').slice(0, 10)
@@ -41,7 +42,7 @@ export function validateRemoteUrl(value, { allowLocal = false } = {}) {
 export async function bridgePath(dataRoot) {
   const dir = path.join(dataRoot, 'bin')
   await fs.mkdir(dir, { recursive: true })
-  const source = path.join(packageRoot, 'dist', 'sse-bridge.mjs')
+  const source = path.join(distDir, 'sse-bridge.mjs')
   const bytes = await fs.readFile(source)
   const digest = createHash('sha256').update(bytes).digest('hex').slice(0, 10)
   const target = path.join(dir, `sse-bridge-${digest}.mjs`)

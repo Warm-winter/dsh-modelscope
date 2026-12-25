@@ -30,15 +30,29 @@ export class Ledger {
 
   async init() {
     await fs.mkdir(this.root, { recursive: true })
+    await this.refresh()
+  }
+
+  async refresh() {
+    await this.queue.catch(() => {})
+    await this.#read()
+  }
+
+  async #read() {
     try {
       const raw = JSON.parse(await fs.readFile(this.file, 'utf8'))
       if (raw && raw.schemaVersion === 1 && raw.installations && typeof raw.installations === 'object') {
         this.data = { schemaVersion: 1, installations: raw.installations }
+      } else {
+        this.data = structuredClone(EMPTY)
       }
     } catch (error) {
-      if (error?.code !== 'ENOENT') {
+      if (error?.code === 'ENOENT') {
+        this.data = structuredClone(EMPTY)
+      } else {
         const backup = `${this.file}.broken-${Date.now()}`
         await fs.rename(this.file, backup).catch(() => {})
+        this.data = structuredClone(EMPTY)
       }
     }
   }
@@ -54,6 +68,7 @@ export class Ledger {
 
   async update(id, patch) {
     this.queue = this.queue.then(async () => {
+      await this.#read()
       const current = this.data.installations[id] || {}
       const next = { ...current, ...patch, id, updatedAt: new Date().toISOString() }
       if (!current.createdAt) next.createdAt = next.updatedAt
@@ -66,6 +81,7 @@ export class Ledger {
 
   async remove(id) {
     this.queue = this.queue.then(async () => {
+      await this.#read()
       delete this.data.installations[id]
       await this.#flush()
     })

@@ -5,10 +5,18 @@ import { Ledger, defaultDataRoot, dshHome, skillRoot } from './state.js'
 import { ModelScopeClient, ModelScopeError } from './modelscope.js'
 import { installSkill, removeSkill, skillNameFor, skillStillPresent } from './skills.js'
 import { bridgePath, buildMcpDraft, mcpPresent, removeMcpServer, saveMcpServer } from './mcp.js'
-import { agentCompatibility, buildAgentPackage, installAgentPackage, removeAgentPackage } from './agents.js'
+import {
+  agentCompatibility,
+  buildAgentPackage,
+  installAgentPackage,
+  inspectAgentInstallation,
+  removeAgentPackage,
+  removeAgentRevision,
+} from './agents.js'
+import { outsideAsyncContext } from './async-context.js'
 
 const TOKEN_REF = 'DSH_MODELSCOPE_API_TOKEN'
-const PLUGIN_VERSION = '0.1.0'
+const PLUGIN_VERSION = typeof __DSH_MODELSCOPE_VERSION__ === 'string' ? __DSH_MODELSCOPE_VERSION__ : '0.2.0'
 
 export class AppError extends Error {
   constructor(message, code = 'modelscope/error', details = {}) {
@@ -54,6 +62,7 @@ export class ModelScopeService {
     await this.ledger.init()
     await fs.mkdir(this.dataRoot, { recursive: true })
     await bridgePath(this.dataRoot).catch(() => {})
+    await this.reconcileAgentInstallations().catch(() => {})
   }
 
   get connectors() {
@@ -111,6 +120,7 @@ export class ModelScopeService {
     } catch {
       tokenState = 'unavailable'
     }
+    await this.ledger.refresh()
     const installations = this.ledger.list()
     return {
       version: PLUGIN_VERSION,
@@ -196,6 +206,7 @@ export class ModelScopeService {
   }
 
   async cloud() {
+    await this.ledger.refresh()
     const entries = await this.client.cloud()
     const installations = new Map(this.ledger.list().filter((entry) => entry.kind === 'mcp').map((entry) => [entry.sourceId, entry]))
     return entries.map((entry) => {
@@ -215,6 +226,10 @@ export class ModelScopeService {
   }
 
   async installations() {
+    await this.ledger.refresh()
+    if (this.ledger.list().some((entry) => entry.kind === 'agent' && entry.pending)) {
+      await this.reconcileAgentInstallations().catch(() => {})
+    }
     const entries = this.ledger.list()
     return Promise.all(entries.map(async (entry) => {
       let live = { state: entry.state }
@@ -222,14 +237,11 @@ export class ModelScopeService {
         live = await mcpPresent(this.mcpHost, entry.target.connectorId, entry.target.serverName)
       }
       if (entry.kind === 'skill') live = await skillStillPresent(entry)
-      if (entry.kind === 'agent' && this.pluginManager) {
-        try {
-          const bundles = await this.pluginManager.listBundles({ names: [entry.target?.bundleName] })
-          const bundle = bundles.find((item) => item.name === entry.target?.bundleName)
-          live = bundle ? { state: bundle.enabled ? 'installed' : 'off' } : { state: 'missing' }
-        } catch {
-          live = { state: 'unknown' }
-        }
+      if (entry.kind === 'agent') {
+        live = await inspectAgentInstallation(entry, {
+          pluginManager: this.pluginManager,
+          agentPresets: this.ctx.get('agentPresets'),
+        })
       }
       return { ...entry, live }
     }))
@@ -369,6 +381,7 @@ export class ModelScopeService {
     const options = payload.options || {}
     job.step('resolve', '读取 MCP 配置')
     const { prepared, sourceId, suffix, fingerprint, displayName } = await this.prepareMcpInstall(id, options)
+    await this.ledger.refresh()
     const installationId = this.installationId('mcp', sourceId, suffix)
     const existing = this.ledger.get(installationId)
     job.step('write', existing ? '更新 DSH MCP 配置' : '写入 DSH MCP 配置')
@@ -392,6 +405,194 @@ export class ModelScopeService {
     })
     job.step('verify', 'MCP 已写入并启动', 'done')
     return { installationId, name: displayName, transport: prepared.transport, note: prepared.note }
+  }
+
+  async cleanupAgentTargets(...targets) {
+    for (const target of targets) {
+      if (!target) continue
+      await removeAgentRevision(target, this.dataRoot).catch(() => {})
+    }
+  }
+
+  async reconcileAgentInstallations() {
+    const pluginManager = this.pluginManager
+    if (!pluginManager) return
+    await this.ledger.refresh()
+    const entries = this.ledger.list().filter((entry) => entry.kind === 'agent' && entry.pending)
+    for (const entry of entries) {
+      let bundles = []
+      try {
+        bundles = await pluginManager.listBundles({ names: [entry.target?.bundleName] })
+      } catch {
+        continue
+      }
+      const bundle = bundles.find((item) => item.name === entry.target?.bundleName)
+      if (entry.pending.action === 'remove') {
+        if (!bundle) {
+          await this.cleanupAgentTargets(entry.target, entry.pending.previous)
+          await this.ledger.remove(entry.id)
+        }
+        continue
+      }
+      if (!bundle || bundle.enabled === false) continue
+      const registry = this.ctx.get('agentPresets')
+      if (!registry || !entry.target?.presetId) continue
+      try {
+        const roster = await registry.list()
+        if (!roster.some((preset) => preset.id === entry.target.presetId)) continue
+        await registry.resolve(entry.target.presetId)
+      } catch {
+        continue
+      }
+      const previous = entry.pending.action === 'update' ? entry.pending.previous : undefined
+      await this.ledger.update(entry.id, { state: 'installed', pending: undefined, error: undefined })
+      await this.cleanupAgentTargets(previous)
+    }
+  }
+
+  async restoreAgentTarget(target, pluginManager) {
+    if (!target?.path) throw new Error('没有可回滚的旧 Agent 包路径。')
+    const result = await outsideAsyncContext(() => pluginManager.installBundle(target.path, { enabled: true, saveExact: true }))
+    if (!['applied', 'restart-required'].includes(result.application)) {
+      throw new Error(result.error?.diagnostic || result.packageResult?.output || 'DSH 插件管理器拒绝恢复旧模式。')
+    }
+    return result
+  }
+
+  async installAgentResource(payload, _signal, job) {
+    const id = cleanText(payload.id, 500)
+    const pluginManager = this.pluginManager
+    const registry = this.ctx.get('agentPresets')
+    if (!pluginManager) throw new AppError('当前 DSH profile 没有插件管理器，无法导入官方 DSH 模式。', 'modelscope/plugin-manager-unavailable')
+    if (!registry) throw new AppError('当前 DSH profile 没有 Agent 模式注册表，无法导入官方 DSH 模式。', 'modelscope/agent-presets-unavailable')
+    await this.ledger.refresh()
+    const existing = this.ledger.get(this.installationId('agent', id))
+    if (existing?.pending) {
+      throw new AppError('该 Agent 有一个等待 DSH 重启完成的变更，请重启后再继续。', 'modelscope/agent-restart-pending')
+    }
+    job.step('detail', '读取 Agent 详情并生成兼容性报告')
+    const detail = await this.client.detail('agent', id)
+    const compatibility = agentCompatibility(detail, { allowLocal: this.config.allowLocalMcp })
+    if (payload.options?.allowPartial !== true && compatibility.partial) {
+      throw new AppError('该 Agent 含未转换内容。请确认“只安装可用部分”后重试。', 'modelscope/partial-agent', { issues: compatibility.issues })
+    }
+    job.step('prepare', '生成 DSH 原生模式包')
+    const prepared = await buildAgentPackage({ detail, sourceId: id, dataRoot: this.dataRoot, allowLocal: this.config.allowLocalMcp })
+    let installed
+    if (!existing) {
+      try {
+        job.step('install', '安装 DSH 官方模式')
+        installed = await installAgentPackage({ prepared, pluginManager })
+        if (!installed.needsRestart) {
+          job.step('verify', '核对官方 Agent 模式注册表')
+          await registry.resolve(prepared.presetId)
+        }
+      } catch (error) {
+        if (installed && !installed.needsRestart) {
+          await removeAgentPackage(installed, { pluginManager }).catch(() => {})
+        }
+        await this.cleanupAgentTargets({ revisionDir: prepared.revisionDir })
+        throw new AppError(`导入 DSH 模式失败：${error?.message || String(error)}`, error?.code || 'modelscope/agent-install-failed')
+      }
+      const pending = installed.needsRestart ? { action: 'install', revisionDir: prepared.revisionDir } : undefined
+      const installationId = this.installationId('agent', id)
+      await this.ledger.update(installationId, {
+        kind: 'agent',
+        sourceId: id,
+        name: detail.name || id,
+        state: installed.needsRestart ? 'restart-required' : 'installed',
+        target: installed.target,
+        ...(pending ? { pending } : {}),
+        compatibility,
+        error: undefined,
+      })
+      job.step('verify', installed.needsRestart ? '模式已安装，重启 DSH 后可在新建会话中选择' : '官方 Agent 模式已可用', 'done')
+      return {
+        installationId,
+        name: detail.name || id,
+        presetId: prepared.presetId,
+        needsRestart: installed.needsRestart,
+        compatibility,
+      }
+    }
+
+    let oldPresent = true
+    try {
+      const bundles = await pluginManager.listBundles({ names: [existing.target?.bundleName] })
+      oldPresent = bundles.some((item) => item.name === existing.target?.bundleName)
+    } catch {}
+    if (oldPresent) {
+      job.step('replace', '保留旧模式并准备替换')
+      let removed
+      try {
+        removed = await removeAgentPackage(existing, { pluginManager })
+      } catch (error) {
+        await this.cleanupAgentTargets({ revisionDir: prepared.revisionDir })
+        throw new AppError(`无法替换旧模式：${error?.message || String(error)}`, 'modelscope/agent-replace-failed')
+      }
+      if (removed.needsRestart) {
+        await this.cleanupAgentTargets({ revisionDir: prepared.revisionDir })
+        throw new AppError('DSH 需要重启后才能替换正在使用的模式。现有模式保持不变；重启后请再试。', 'modelscope/agent-replace-restart-required')
+      }
+    }
+
+    try {
+      job.step('install', '安装新的 DSH 官方模式')
+      installed = await installAgentPackage({ prepared, pluginManager })
+      if (!installed.needsRestart) {
+        job.step('verify', '核对官方 Agent 模式注册表')
+        await registry.resolve(prepared.presetId)
+      }
+    } catch (error) {
+      let rollbackNote = ''
+      if (installed && !installed.needsRestart) {
+        await removeAgentPackage(installed, { pluginManager }).catch(() => {})
+      }
+      await this.cleanupAgentTargets({ revisionDir: prepared.revisionDir })
+      try {
+        const restored = await this.restoreAgentTarget(existing.target, pluginManager)
+        await this.ledger.update(existing.id, {
+          state: restored.application === 'restart-required' ? 'restart-required' : 'installed',
+          error: undefined,
+        })
+        rollbackNote = restored.application === 'restart-required' ? '旧模式已保留，重启后恢复。' : '旧模式已恢复。'
+      } catch (rollbackError) {
+        const both = `新模式启用失败：${error?.message || String(error)}；旧模式回滚失败：${rollbackError?.message || String(rollbackError)}`
+        await this.ledger.update(existing.id, { state: 'failed', error: both }).catch(() => {})
+        throw new AppError(both, 'modelscope/agent-rollback-failed')
+      }
+      throw new AppError(`更新 DSH 模式失败：${error?.message || String(error)}。${rollbackNote}`, 'modelscope/agent-update-failed')
+    }
+
+    const installationId = existing.id
+    if (installed.needsRestart) {
+      await this.ledger.update(installationId, {
+        kind: 'agent',
+        sourceId: id,
+        name: detail.name || id,
+        state: 'restart-required',
+        target: installed.target,
+        pending: { action: 'update', revisionDir: prepared.revisionDir, previous: existing.target },
+        compatibility,
+        error: undefined,
+      })
+      job.step('verify', '新模式已安装，重启 DSH 后生效', 'done')
+      return { installationId, name: detail.name || id, presetId: prepared.presetId, needsRestart: true, compatibility }
+    }
+
+    await this.ledger.update(installationId, {
+      kind: 'agent',
+      sourceId: id,
+      name: detail.name || id,
+      state: 'installed',
+      target: installed.target,
+      pending: undefined,
+      compatibility,
+      error: undefined,
+    })
+    await this.cleanupAgentTargets(existing.target)
+    job.step('verify', '更新的官方 Agent 模式已可用', 'done')
+    return { installationId, name: detail.name || id, presetId: prepared.presetId, needsRestart: false, compatibility }
   }
 
   async installResource(payload, signal, job) {
@@ -425,44 +626,12 @@ export class ModelScopeService {
       job.step('verify', '技能已安装到 DSH 技能目录', 'done')
       return { installationId, name: detail.name || id, skillName: installed.target.skillName }
     }
-    job.step('detail', '读取 Agent 详情并生成兼容性报告')
-    const detail = await this.client.detail('agent', id, signal)
-    const compatibility = agentCompatibility(detail, { allowLocal: this.config.allowLocalMcp })
-    if (payload.options?.allowPartial !== true && compatibility.partial) {
-      throw new AppError('该 Agent 含未转换内容。请确认“只安装可用部分”后重试。', 'modelscope/partial-agent', { issues: compatibility.issues })
-    }
-    if (!this.pluginManager) throw new AppError('当前 DSH profile 没有插件管理器，无法安装 Agent 预设。', 'modelscope/plugin-manager-unavailable')
-    const existing = this.ledger.get(this.installationId('agent', id))
-    if (existing?.target?.bundleName && this.pluginManager) {
-      job.step('replace', '移除旧的 Agent 预设')
-      await removeAgentPackage(existing, { pluginManager: this.pluginManager }).catch(() => {})
-    }
-    const prepared = await buildAgentPackage({ detail, sourceId: id, dataRoot: this.dataRoot, allowLocal: this.config.allowLocalMcp })
-    job.step('install', '安装 DSH Agent 预设')
-    const installed = await installAgentPackage({ prepared, pluginManager: this.pluginManager })
-    try {
-      const registry = this.ctx.get('agentPresets')
-      if (registry) await registry.resolve(prepared.presetId)
-    } catch (error) {
-      await removeAgentPackage(installed, { pluginManager: this.pluginManager }).catch(() => {})
-      throw new AppError(`Agent 预设激活失败：${error.message}`, 'modelscope/agent-activation-failed')
-    }
-    const installationId = this.installationId('agent', id)
-    await this.ledger.update(installationId, {
-      kind: 'agent',
-      sourceId: id,
-      name: detail.name || id,
-      state: installed.needsRestart ? 'restart-required' : 'installed',
-      target: installed.target,
-      compatibility,
-      error: undefined,
-    })
-    job.step('verify', installed.needsRestart ? '预设已安装，重启 DSH 后生效' : '预设已安装', 'done')
-    return { installationId, name: detail.name || id, presetId: prepared.presetId, needsRestart: installed.needsRestart, compatibility }
+    return this.installAgentResource(payload, signal, job)
   }
 
   async syncCloud(_payload, signal, job) {
     job.step('list', '读取 ModelScope 云部署 MCP')
+    await this.ledger.refresh()
     const entries = await this.client.cloud()
     let changed = 0
     let skipped = 0
@@ -501,6 +670,7 @@ export class ModelScopeService {
 
   async removeInstallation(payload) {
     const id = cleanText(payload.installationId, 1000)
+    await this.ledger.refresh()
     const entry = this.ledger.get(id)
     if (!entry) throw new AppError('找不到该安装记录。', 'modelscope/not-found')
     if (entry.kind === 'mcp') try {
@@ -509,9 +679,17 @@ export class ModelScopeService {
       if (!/not found|不存在/i.test(error?.message || '')) throw error
     }
     if (entry.kind === 'skill') await removeSkill(entry, { root: this.skillRoot })
-    if (entry.kind === 'agent') await removeAgentPackage(entry, { pluginManager: this.pluginManager })
+    if (entry.kind === 'agent') {
+      if (entry.pending) throw new AppError('该 Agent 有一个等待 DSH 重启完成的变更，请重启后再继续。', 'modelscope/agent-restart-pending')
+      const result = await removeAgentPackage(entry, { pluginManager: this.pluginManager })
+      if (result.needsRestart) {
+        await this.ledger.update(id, { state: 'restart-required', pending: { action: 'remove' }, error: undefined })
+        return { removed: id, needsRestart: true }
+      }
+      await this.cleanupAgentTargets(entry.target)
+    }
     await this.ledger.remove(id)
-    return { removed: id }
+    return { removed: id, needsRestart: false }
   }
 
   async start(payload) {
@@ -545,6 +723,7 @@ export class ModelScopeService {
         else if (type === 'sync-cloud') result = await this.syncCloud(input, controller.signal, job)
         else if (type === 'remove') result = await this.removeInstallation(input)
         else if (type === 'update') {
+          await this.ledger.refresh()
           const entry = this.ledger.get(cleanText(input.installationId, 1000))
           if (!entry) throw new AppError('找不到该安装记录。', 'modelscope/not-found')
           if (entry.kind === 'mcp') {

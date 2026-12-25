@@ -1,5 +1,5 @@
 window.__ModuleLoader__.load({
-  id: "dsh-modelscope",
+  id: "dsh-modelscope-hub",
   factory(require) {
     var module = { exports: {} };
     var exports = module.exports;
@@ -39,14 +39,25 @@ __export(index_exports, {
 module.exports = __toCommonJS(index_exports);
 var import_react = __toESM(require("react"), 1);
 var STYLE_ID = "dsh-modelscope-styles";
+var MODAL_STACK = [];
 var CSS = `
 .dsms-root, .dsms-dialog, .dsms-overlay { color: var(--dsw-alias-label-primary); font-family: inherit; }
 .dsms-root { display:flex; flex-direction:column; gap:18px; padding:8px 4px 40px; width:100%; max-width:1180px; margin:0 auto; box-sizing:border-box; }
-.dsms-hero { display:flex; align-items:flex-start; justify-content:space-between; gap:20px; padding:22px 24px; border:1px solid var(--dsw-alias-border-l1); border-radius:14px; background:var(--dsw-alias-bg-layer-1); }
-.dsms-hero h1 { margin:0 0 6px; font-size:22px; line-height:1.25; font-weight:650; letter-spacing:-.02em; }
-.dsms-hero p { margin:0; color:var(--dsw-alias-label-secondary); font-size:13px; line-height:1.65; max-width:720px; }
+.dsms-hub-intro { display:flex; flex-direction:column; gap:1px; padding:2px 4px 0; }
+.dsms-hub-intro p { margin:0; color:var(--dsw-alias-label-secondary); font-size:13px; line-height:1.65; max-width:720px; }
 .dsms-brand { display:flex; align-items:center; gap:10px; margin-bottom:8px; color:var(--dsw-alias-brand-primary); font-size:12px; font-weight:650; letter-spacing:.08em; text-transform:uppercase; }
-.dsms-logo { width:22px; height:22px; border-radius:7px; display:inline-flex; align-items:center; justify-content:center; background:linear-gradient(135deg, var(--dsw-alias-brand-primary), #19a974); color:#fff; font-size:11px; font-weight:800; letter-spacing:0; }
+.dsms-logo { width:22px; height:22px; border-radius:7px; display:inline-flex; align-items:center; justify-content:center; background:linear-gradient(135deg, var(--dsw-alias-brand-primary), var(--dsw-alias-state-success-primary)); color:var(--dsw-alias-bg-base); font-size:11px; font-weight:800; letter-spacing:0; }
+.dsms-hubtabs { display:flex; align-items:stretch; gap:4px; border-bottom:1px solid var(--dsw-alias-border-l1); overflow-x:auto; max-width:100%; scrollbar-width:thin; }
+.dsms-hubtab { flex:0 0 auto; appearance:none; border:0; border-bottom:2px solid transparent; margin-bottom:-1px; background:transparent; color:var(--dsw-alias-label-secondary); padding:9px 16px 10px; font:inherit; font-size:13px; line-height:1.35; cursor:pointer; white-space:nowrap; }
+.dsms-hubtab:hover { color:var(--dsw-alias-label-primary); }
+.dsms-hubtab[aria-selected="true"] { color:var(--dsw-alias-label-primary); border-bottom-color:var(--dsw-alias-brand-primary); font-weight:650; }
+.dsms-hubtab:focus-visible { outline:2px solid var(--dsw-alias-brand-primary); outline-offset:-3px; border-radius:6px 6px 0 0; }
+.dsms-page { display:flex; flex-direction:column; gap:18px; min-width:0; }
+.dsms-tabpanel { min-width:0; }
+.dsms-tabpanel:focus-visible { outline:2px solid var(--dsw-alias-brand-primary); outline-offset:4px; border-radius:8px; }
+.dsms-section-intro { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; }
+.dsms-section-intro h2 { margin:0 0 5px; font-size:19px; line-height:1.3; font-weight:650; letter-spacing:-.01em; }
+.dsms-section-intro p { margin:0; max-width:760px; color:var(--dsw-alias-label-secondary); font-size:13px; line-height:1.65; }
 .dsms-hsearch { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:16px; }
 .dsms-connection { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:12px 16px; border-radius:12px; background:var(--dsw-alias-bg-layer-2); border:1px solid var(--dsw-alias-border-l1); font-size:13px; }
 .dsms-connection-main { display:flex; align-items:center; gap:10px; min-width:0; flex-wrap:wrap; }
@@ -68,10 +79,10 @@ var CSS = `
 .dsms-search { flex:1 1 240px; min-width:180px; max-width:420px; }
 .dsms-select { min-width:120px; }
 .dsms-textarea { width:100%; min-height:82px; resize:vertical; }
-.dsms-badge { display:inline-flex; align-items:center; gap:4px; border-radius:999px; padding:3px 8px; font-size:10.5px; line-height:1.2; font-weight:600; background:var(--dsw-alias-bg-layer-2); color:var(--dsw-alias-label-secondary); white-space:nowrap; }
-.dsms-badge.ok { background:color-mix(in srgb, var(--dsw-alias-state-success-primary) 14%, transparent); color:var(--dsw-alias-state-success-primary); }
-.dsms-badge.warn { background:color-mix(in srgb, var(--dsw-alias-state-warn-primary) 15%, transparent); color:var(--dsw-alias-state-warn-primary); }
-.dsms-badge.error { background:color-mix(in srgb, var(--dsw-alias-state-error-primary) 14%, transparent); color:var(--dsw-alias-state-error-primary); }
+.dsms-badge { display:inline-flex; align-items:center; gap:4px; border:1px solid transparent; border-radius:999px; padding:3px 8px; font-size:10.5px; line-height:1.2; font-weight:600; background:var(--dsw-alias-bg-layer-2); color:var(--dsw-alias-label-secondary); white-space:nowrap; }
+.dsms-badge.ok { background:color-mix(in srgb, var(--dsw-alias-state-success-primary) 14%, var(--dsw-alias-bg-base)); border-color:color-mix(in srgb, var(--dsw-alias-state-success-primary) 38%, transparent); color:var(--dsw-alias-label-primary); }
+.dsms-badge.warn { background:color-mix(in srgb, var(--dsw-alias-state-warn-primary) 15%, var(--dsw-alias-bg-base)); border-color:color-mix(in srgb, var(--dsw-alias-state-warn-primary) 38%, transparent); color:var(--dsw-alias-label-primary); }
+.dsms-badge.error { background:color-mix(in srgb, var(--dsw-alias-state-error-primary) 14%, var(--dsw-alias-bg-base)); border-color:color-mix(in srgb, var(--dsw-alias-state-error-primary) 38%, transparent); color:var(--dsw-alias-label-primary); }
 .dsms-subtabs { display:flex; gap:4px; border-bottom:1px solid var(--dsw-alias-border-l1); padding-bottom:0; }
 .dsms-subtab { border:0; background:none; color:var(--dsw-alias-label-secondary); font:inherit; font-size:13px; padding:9px 12px 10px; cursor:pointer; border-bottom:2px solid transparent; }
 .dsms-subtab[aria-pressed="true"] { color:var(--dsw-alias-label-primary); border-bottom-color:var(--dsw-alias-brand-primary); font-weight:600; }
@@ -98,8 +109,8 @@ var CSS = `
 .dsms-loading { display:flex; align-items:center; justify-content:center; gap:8px; padding:28px; color:var(--dsw-alias-label-secondary); font-size:12px; }
 .dsms-spin { width:14px; height:14px; border:2px solid var(--dsw-alias-border-l2); border-top-color:var(--dsw-alias-brand-primary); border-radius:50%; animation:dsms-spin .7s linear infinite; }
 @keyframes dsms-spin { to { transform:rotate(360deg); } }
-.dsms-overlay { position:fixed; inset:0; z-index:80; background:rgba(10,14,20,.42); display:flex; align-items:center; justify-content:center; padding:24px; box-sizing:border-box; }
-.dsms-dialog { width:min(680px, 100%); max-height:min(82vh, 760px); display:flex; flex-direction:column; background:var(--dsw-alias-bg-overlay); border:1px solid var(--dsw-alias-border-l2); border-radius:14px; box-shadow:0 24px 70px rgba(0,0,0,.28); overflow:hidden; }
+.dsms-overlay { position:fixed; inset:0; z-index:80; background:color-mix(in srgb, var(--dsw-alias-label-primary) 40%, transparent); display:flex; align-items:center; justify-content:center; padding:24px; box-sizing:border-box; }
+.dsms-dialog { width:min(680px, 100%); max-height:min(82vh, 760px); display:flex; flex-direction:column; background:var(--dsw-alias-bg-overlay); border:1px solid var(--dsw-alias-border-l2); border-radius:14px; box-shadow:0 24px 70px color-mix(in srgb, var(--dsw-alias-label-primary) 28%, transparent); overflow:hidden; }
 .dsms-dialog.wide { width:min(820px,100%); }
 .dsms-dialog-head { padding:18px 20px 14px; border-bottom:1px solid var(--dsw-alias-border-l1); display:flex; align-items:flex-start; justify-content:space-between; gap:16px; }
 .dsms-dialog-head h2 { margin:0; font-size:16px; font-weight:650; }
@@ -119,7 +130,7 @@ var CSS = `
 .dsms-steps { display:flex; flex-direction:column; gap:10px; }
 .dsms-step { display:flex; gap:10px; align-items:flex-start; font-size:12px; }
 .dsms-step-dot { width:16px; height:16px; flex:0 0 16px; border-radius:50%; border:1px solid var(--dsw-alias-border-l2); display:flex; align-items:center; justify-content:center; font-size:9px; color:var(--dsw-alias-label-secondary); margin-top:1px; }
-.dsms-step.done .dsms-step-dot { background:var(--dsw-alias-state-success-primary); border-color:var(--dsw-alias-state-success-primary); color:#fff; }
+.dsms-step.done .dsms-step-dot { background:var(--dsw-alias-state-success-primary); border-color:var(--dsw-alias-state-success-primary); color:var(--dsw-alias-bg-base); }
 .dsms-step small { display:block; color:var(--dsw-alias-label-secondary); margin-top:2px; }
 .dsms-more { display:flex; justify-content:center; padding-top:2px; }
 .dsms-tokenstate { width:8px; height:8px; border-radius:50%; background:var(--dsw-alias-state-idle-primary); flex:0 0 8px; }
@@ -129,11 +140,12 @@ var CSS = `
 .dsms-check { display:flex; gap:8px; align-items:flex-start; font-size:12px; line-height:1.5; }
 .dsms-check input { margin-top:3px; }
 .dsms-muted { color:var(--dsw-alias-label-secondary); font-size:11px; }
-.dsms-toast { position:sticky; bottom:12px; align-self:flex-end; background:var(--dsw-alias-bg-overlay); border:1px solid var(--dsw-alias-border-l2); box-shadow:0 10px 30px rgba(0,0,0,.18); border-radius:9px; padding:10px 14px; font-size:12px; z-index:5; }
+.dsms-toast { position:sticky; bottom:12px; align-self:flex-end; background:var(--dsw-alias-bg-overlay); border:1px solid var(--dsw-alias-border-l2); box-shadow:0 10px 30px color-mix(in srgb, var(--dsw-alias-label-primary) 18%, transparent); border-radius:9px; padding:10px 14px; font-size:12px; z-index:5; }
 .dsms-toast.error { color:var(--dsw-alias-state-error-primary); border-color:color-mix(in srgb, var(--dsw-alias-state-error-primary) 35%, transparent); }
 @media (max-width: 760px) {
   .dsms-root { padding:4px 0 32px; }
-  .dsms-hero { padding:18px; flex-direction:column; }
+  .dsms-section-intro { align-items:flex-start; flex-direction:column; }
+  .dsms-section-intro .dsms-actions { align-self:flex-start; }
   .dsms-section-head { align-items:flex-start; flex-direction:column; }
   .dsms-section-head > .dsms-button { align-self:flex-start; }
   .dsms-row { flex-wrap:wrap; }
@@ -148,13 +160,16 @@ var STRINGS = {
     mcpTab: "MCP",
     skillsTab: "Skills",
     agentsTab: "Agents",
+    communityTitle: "\u9B54\u642D\u793E\u533A",
+    communitySubtitle: "\u628A ModelScope \u7684 MCP\u3001Skills \u4E0E Agents \u5E26\u5230 DeepSeek Harness\u3002",
+    sectionNavLabel: "\u9B54\u642D\u793E\u533A\u529F\u80FD",
     brand: "ModelScope \xD7 DeepSeek Harness",
     mcpTitle: "\u628A ModelScope \u7684 MCP \u5E26\u8FDB DSH",
     mcpSubtitle: "\u540C\u6B65\u4F60\u5DF2\u90E8\u7F72\u7684\u4E91\u670D\u52A1\uFF0C\u6216\u4ECE\u793E\u533A\u6311\u9009 MCP\u3002\u8FDE\u63A5\u540E\u5373\u53EF\u5728\u4F1A\u8BDD\u4E2D\u76F4\u63A5\u8C03\u7528\u5176\u5DE5\u5177\u3002",
     skillsTitle: "\u5B89\u88C5 ModelScope Skills",
     skillsSubtitle: "\u6D4F\u89C8\u793E\u533A\u6280\u80FD\uFF0C\u5B89\u88C5\u5230 DSH \u7684\u7528\u6237\u6280\u80FD\u76EE\u5F55\u3002\u5B89\u88C5\u540E\u65B0\u7684\u4F1A\u8BDD\u5373\u53EF\u53D1\u73B0\u8FD9\u4E9B\u6280\u80FD\u3002",
-    agentsTitle: "\u628A ModelScope Agent \u8F6C\u6210 DSH \u9884\u8BBE",
-    agentsSubtitle: "\u5C06\u53EF\u8F6C\u6362\u7684\u89D2\u8272\u63D0\u793A\u3001\u6280\u80FD\u4E0E MCP \u7EC4\u88C5\u6210 DSH \u539F\u751F Agent \u9884\u8BBE\uFF0C\u539F\u6846\u67B6\u4E0D\u4F1A\u5728 DSH \u4E2D\u8FD0\u884C\u3002",
+    agentsTitle: "\u628A ModelScope Agent \u5BFC\u5165\u4E3A DSH \u6A21\u5F0F",
+    agentsSubtitle: "\u5C06\u53EF\u8F6C\u6362\u7684\u89D2\u8272\u63D0\u793A\u3001\u6280\u80FD\u4E0E MCP \u7EC4\u88C5\u6210 DSH \u539F\u751F\u6A21\u5F0F\uFF0C\u539F\u6846\u67B6\u4E0D\u4F1A\u5728 DSH \u4E2D\u8FD0\u884C\u3002",
     configure: "\u914D\u7F6E\u5BC6\u94A5",
     replaceKey: "\u66F4\u6362\u5BC6\u94A5",
     connected: "\u5DF2\u8FDE\u63A5",
@@ -183,6 +198,7 @@ var STRINGS = {
     update: "\u66F4\u65B0",
     remove: "\u79FB\u9664",
     details: "\u8BE6\u60C5",
+    reviewImport: "\u67E5\u770B\u5E76\u5BFC\u5165",
     close: "\u5173\u95ED",
     cancel: "\u53D6\u6D88",
     confirm: "\u786E\u8BA4",
@@ -200,6 +216,7 @@ var STRINGS = {
     operation: "\u64CD\u4F5C\u8FDB\u5EA6",
     operationFailed: "\u64CD\u4F5C\u5931\u8D25",
     operationDone: "\u64CD\u4F5C\u5B8C\u6210",
+    operationReloaded: "DSH \u5DF2\u91CD\u65B0\u52A0\u8F7D\uFF0C\u64CD\u4F5C\u7ED3\u679C\u4EE5\u5237\u65B0\u540E\u7684 DSH \u72B6\u6001\u4E3A\u51C6\u3002",
     needRestart: "\u9700\u8981\u91CD\u542F DSH \u540E\u751F\u6548\u3002",
     removeTitle: "\u79FB\u9664\u5DF2\u5BFC\u5165\u8D44\u6E90",
     removeConfirm: "\u53EA\u4F1A\u5220\u9664\u7531\u672C\u63D2\u4EF6\u5B89\u88C5\u4E14\u672A\u88AB\u4FEE\u6539\u7684\u526F\u672C\u3002\u7EE7\u7EED\u5417\uFF1F",
@@ -211,8 +228,12 @@ var STRINGS = {
     mcps: "MCP",
     skipped: "\u672A\u8F6C\u6362",
     partial: "\u90E8\u5206\u8F6C\u6362",
+    compatibleReady: "\u53EF\u5BFC\u5165",
     allowPartial: "\u53EA\u5B89\u88C5\u53EF\u8F6C\u6362\u7684\u90E8\u5206\uFF08\u672A\u5217\u51FA\u7684\u5185\u5BB9\u4E0D\u4F1A\u5BFC\u5165\uFF09",
-    installAgent: "\u5B89\u88C5 Agent \u9884\u8BBE",
+    installAgent: "\u5BFC\u5165\u4E3A DSH \u6A21\u5F0F",
+    agentModeHint: "\u5BFC\u5165\u540E\u8BF7\u5728\u65B0\u5EFA\u4F1A\u8BDD\u7684\u6A21\u5F0F\u83DC\u5355\u4E2D\u9009\u62E9\u5B83\u3002\u5DF2\u6709\u4F1A\u8BDD\u4E0D\u4F1A\u81EA\u52A8\u5207\u6362\uFF1B\u82E5\u5217\u8868\u5C1A\u672A\u5237\u65B0\uFF0C\u8BF7\u5237\u65B0\u9875\u9762\u6216\u91CD\u542F DSH\u3002",
+    agentModeReady: "\u8BE5\u6A21\u5F0F\u5DF2\u8FDB\u5165 DSH \u6A21\u5F0F\u5217\u8868\uFF0C\u53EF\u5728\u65B0\u5EFA\u4F1A\u8BDD\u65F6\u9009\u62E9\u3002",
+    agentModeRestart: "DSH \u91CD\u542F\u540E\u8BE5\u6A21\u5F0F\u624D\u4F1A\u751F\u6548\uFF1B\u91CD\u542F\u524D\u4E0D\u4F1A\u663E\u793A\u4E3A\u53EF\u7528\u3002",
     license: "\u8BB8\u53EF\u8BC1",
     source: "\u6765\u6E90",
     noConfig: "\u8BE5\u8D44\u6E90\u6CA1\u6709\u53EF\u5BFC\u5165\u7684\u8FDE\u63A5\u914D\u7F6E\u3002",
@@ -249,13 +270,16 @@ var STRINGS = {
     mcpTab: "MCP",
     skillsTab: "Skills",
     agentsTab: "Agents",
+    communityTitle: "ModelScope",
+    communitySubtitle: "Bring ModelScope MCP servers, skills and agents into DeepSeek Harness.",
+    sectionNavLabel: "ModelScope sections",
     brand: "ModelScope \xD7 DeepSeek Harness",
     mcpTitle: "Bring ModelScope MCP into DSH",
     mcpSubtitle: "Sync the cloud servers you already deployed, or pick an MCP from the community. Its tools become available in your sessions.",
     skillsTitle: "Install ModelScope Skills",
     skillsSubtitle: "Browse community skills and install them into the DSH user skill directory for new sessions.",
-    agentsTitle: "Convert a ModelScope Agent into a DSH preset",
-    agentsSubtitle: "Compose convertible persona, skills and MCPs into a native DSH agent preset. The original framework does not run inside DSH.",
+    agentsTitle: "Import a ModelScope Agent as a DSH mode",
+    agentsSubtitle: "Compose convertible persona, skills and MCPs into a native DSH mode. The original framework does not run inside DSH.",
     configure: "Configure key",
     replaceKey: "Replace key",
     connected: "Connected",
@@ -284,6 +308,7 @@ var STRINGS = {
     update: "Update",
     remove: "Remove",
     details: "Details",
+    reviewImport: "Review and import",
     close: "Close",
     cancel: "Cancel",
     confirm: "Confirm",
@@ -301,6 +326,7 @@ var STRINGS = {
     operation: "Operation progress",
     operationFailed: "Operation failed",
     operationDone: "Operation complete",
+    operationReloaded: "DSH reloaded while the operation was running. The refreshed DSH state is authoritative.",
     needRestart: "Restart DSH to apply this change.",
     removeTitle: "Remove imported resource",
     removeConfirm: "Only an unmodified copy installed by this plugin will be removed. Continue?",
@@ -312,8 +338,12 @@ var STRINGS = {
     mcps: "MCPs",
     skipped: "Skipped",
     partial: "Partial conversion",
+    compatibleReady: "Ready to import",
     allowPartial: "Install only the convertible parts (unlisted content is not imported)",
-    installAgent: "Install agent preset",
+    installAgent: "Import as DSH mode",
+    agentModeHint: "After importing, choose this mode when starting a new session. Existing sessions do not switch automatically; refresh the page or restart DSH if the mode list has not updated.",
+    agentModeReady: "This mode is in the DSH mode roster and can be chosen for a new session.",
+    agentModeRestart: "This mode becomes available after DSH restarts and is not reported as ready before then.",
     license: "License",
     source: "Source",
     noConfig: "This resource has no importable connection configuration.",
@@ -399,22 +429,29 @@ function Badge({ children, tone }) {
   return /* @__PURE__ */ import_react.default.createElement("span", { className: `dsms-badge ${tone || ""}` }, children);
 }
 function Spinner({ text }) {
-  return /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-loading" }, /* @__PURE__ */ import_react.default.createElement("span", { className: "dsms-spin" }), text);
+  return /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-loading", role: "status", "aria-live": "polite" }, /* @__PURE__ */ import_react.default.createElement("span", { className: "dsms-spin", "aria-hidden": "true" }), text);
 }
 function ErrorBox({ error }) {
   return error ? /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-error", role: "alert" }, error.message || String(error)) : null;
 }
 function Modal({ title, subtitle, children, footer, onClose, wide, closeLabel = "Close" }) {
   const dialogRef = import_react.default.useRef(null);
+  const modalToken = import_react.default.useRef(null);
+  const onCloseRef = import_react.default.useRef(onClose);
+  onCloseRef.current = onClose;
   import_react.default.useEffect(() => {
+    const token = {};
+    modalToken.current = token;
+    MODAL_STACK.push(token);
     const previous = document.activeElement;
     const node = dialogRef.current;
     const focusable = () => [...node?.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])') || []];
     (node?.querySelector("[data-autofocus]") || focusable()[0])?.focus();
     const onKey = (event) => {
+      if (MODAL_STACK[MODAL_STACK.length - 1] !== token) return;
       if (event.key === "Escape") {
         event.preventDefault();
-        onClose?.();
+        onCloseRef.current?.();
         return;
       }
       if (event.key !== "Tab") return;
@@ -433,11 +470,13 @@ function Modal({ title, subtitle, children, footer, onClose, wide, closeLabel = 
     document.addEventListener("keydown", onKey);
     return () => {
       document.removeEventListener("keydown", onKey);
+      const index = MODAL_STACK.indexOf(token);
+      if (index >= 0) MODAL_STACK.splice(index, 1);
       if (previous && typeof previous.focus === "function") previous.focus();
     };
-  }, [onClose]);
+  }, []);
   return /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-overlay", role: "presentation", onMouseDown: (event) => {
-    if (event.target === event.currentTarget) onClose?.();
+    if (event.target === event.currentTarget && MODAL_STACK[MODAL_STACK.length - 1] === modalToken.current) onCloseRef.current?.();
   } }, /* @__PURE__ */ import_react.default.createElement("div", { ref: dialogRef, className: `dsms-dialog ${wide ? "wide" : ""}`, role: "dialog", "aria-modal": "true", "aria-label": title }, /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-dialog-head" }, /* @__PURE__ */ import_react.default.createElement("div", null, /* @__PURE__ */ import_react.default.createElement("h2", null, title), subtitle ? /* @__PURE__ */ import_react.default.createElement("p", null, subtitle) : null), /* @__PURE__ */ import_react.default.createElement(Button, { variant: "ghost", size: "small icon", "aria-label": closeLabel, onClick: onClose }, /* @__PURE__ */ import_react.default.createElement(Icon, { name: "close" }))), /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-dialog-body" }, children), footer ? /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-dialog-foot" }, footer) : null));
 }
 function Monogram({ name }) {
@@ -497,13 +536,14 @@ function TokenDialog({ api, t, onClose, onSaved, status }) {
     }
   };
   return /* @__PURE__ */ import_react.default.createElement(Modal, { title: t.tokenTitle, subtitle: t.tokenHint, closeLabel: t.close, onClose: busy ? () => {
-  } : onClose, footer: /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, null, status?.tokenConfigured ? /* @__PURE__ */ import_react.default.createElement(Button, { variant: "danger", onClick: () => setConfirmClear(true), disabled: busy }, t.clearToken) : null, /* @__PURE__ */ import_react.default.createElement(Button, { onClick: onClose, disabled: busy }, t.cancel), /* @__PURE__ */ import_react.default.createElement(Button, { variant: "primary", onClick: save, disabled: busy }, busy ? t.verifying : t.saveAndVerify)) }, /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-field" }, /* @__PURE__ */ import_react.default.createElement("label", { htmlFor: "dsms-token" }, t.configure), /* @__PURE__ */ import_react.default.createElement("input", { id: "dsms-token", "data-autofocus": true, className: "dsms-input", type: "password", autoComplete: "off", spellCheck: false, value: token, onChange: (event) => setToken(event.target.value), placeholder: t.tokenPlaceholder, disabled: busy })), status?.account?.username ? /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-inline" }, /* @__PURE__ */ import_react.default.createElement("span", { className: "dsms-tokenstate ok" }), /* @__PURE__ */ import_react.default.createElement("span", null, t.connected, ": ", /* @__PURE__ */ import_react.default.createElement("strong", null, status.account.username))) : null, /* @__PURE__ */ import_react.default.createElement(ErrorBox, { error }), message ? /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-notice" }, message) : null, confirmClear ? /* @__PURE__ */ import_react.default.createElement(ConfirmDialog, { title: t.clearToken, message: t.clearConfirm, t, onClose: () => {
+  } : onClose, footer: /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, null, status?.tokenConfigured ? /* @__PURE__ */ import_react.default.createElement(Button, { variant: "danger", onClick: () => setConfirmClear(true), disabled: busy }, t.clearToken) : null, /* @__PURE__ */ import_react.default.createElement(Button, { onClick: onClose, disabled: busy }, t.cancel), /* @__PURE__ */ import_react.default.createElement(Button, { variant: "primary", onClick: save, disabled: busy }, busy ? t.verifying : t.saveAndVerify)) }, /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-field" }, /* @__PURE__ */ import_react.default.createElement("label", { htmlFor: "dsms-token" }, t.configure), /* @__PURE__ */ import_react.default.createElement("input", { id: "dsms-token", "data-autofocus": true, className: "dsms-input", type: "password", autoComplete: "off", spellCheck: false, value: token, onChange: (event) => setToken(event.target.value), placeholder: t.tokenPlaceholder, disabled: busy })), status?.account?.username ? /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-inline" }, /* @__PURE__ */ import_react.default.createElement("span", { className: "dsms-tokenstate ok" }), /* @__PURE__ */ import_react.default.createElement("span", null, t.connected, ": ", /* @__PURE__ */ import_react.default.createElement("strong", null, status.account.username))) : null, /* @__PURE__ */ import_react.default.createElement(ErrorBox, { error }), message ? /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-notice", role: "status" }, message) : null, confirmClear ? /* @__PURE__ */ import_react.default.createElement(ConfirmDialog, { title: t.clearToken, message: t.clearConfirm, t, onClose: () => {
     if (!busy) setConfirmClear(false);
   }, onConfirm: clear, busy }) : null);
 }
 function OperationDialog({ api, id, t, onClose, onFinished }) {
   const [state, setState] = import_react.default.useState(null);
   const [error, setError] = import_react.default.useState(null);
+  const [reloaded, setReloaded] = import_react.default.useState(false);
   import_react.default.useEffect(() => {
     let cancelled = false;
     let timer;
@@ -517,6 +557,12 @@ function OperationDialog({ api, id, t, onClose, onFinished }) {
         else onFinished?.(value);
       } catch (err) {
         if (!cancelled) {
+          if (err?.code === "modelscope/operation-missing") {
+            setError(null);
+            setReloaded(true);
+            onFinished?.({ state: "done", reloaded: true, result: {} });
+            return;
+          }
           setError(err);
           timer = setTimeout(tick, 1500);
         }
@@ -528,9 +574,9 @@ function OperationDialog({ api, id, t, onClose, onFinished }) {
       clearTimeout(timer);
     };
   }, [id]);
-  const done = state?.state === "done";
+  const done = state?.state === "done" || reloaded;
   const failed = state?.state === "failed" || state?.state === "cancelled";
-  return /* @__PURE__ */ import_react.default.createElement(Modal, { title: t.operation, subtitle: state?.type === "sync-cloud" ? t.cloud : t.install, closeLabel: t.close, onClose, footer: /* @__PURE__ */ import_react.default.createElement(Button, { onClick: onClose }, t.close) }, !state && !error ? /* @__PURE__ */ import_react.default.createElement(Spinner, { text: t.loading }) : null, /* @__PURE__ */ import_react.default.createElement(ErrorBox, { error: error || (failed ? new Error(state?.error?.message || t.operationFailed) : null) }), state?.steps?.length ? /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-steps" }, state.steps.map((step, index) => /* @__PURE__ */ import_react.default.createElement("div", { className: `dsms-step ${step.state === "done" ? "done" : ""}`, key: `${step.at}-${index}` }, /* @__PURE__ */ import_react.default.createElement("span", { className: "dsms-step-dot" }, step.state === "done" ? "\u2713" : ""), /* @__PURE__ */ import_react.default.createElement("div", null, step.title, /* @__PURE__ */ import_react.default.createElement("small", null, step.detail))))) : null, done ? /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-notice" }, t.operationDone, state.result?.needsRestart ? ` ${t.needRestart}` : "") : null);
+  return /* @__PURE__ */ import_react.default.createElement(Modal, { title: t.operation, subtitle: state?.type === "sync-cloud" ? t.cloud : t.install, closeLabel: t.close, onClose, footer: /* @__PURE__ */ import_react.default.createElement(Button, { onClick: onClose }, t.close) }, !state && !error ? /* @__PURE__ */ import_react.default.createElement(Spinner, { text: t.loading }) : null, /* @__PURE__ */ import_react.default.createElement(ErrorBox, { error: error || (failed ? new Error(state?.error?.message || t.operationFailed) : null) }), state?.steps?.length ? /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-steps" }, state.steps.map((step, index) => /* @__PURE__ */ import_react.default.createElement("div", { className: `dsms-step ${step.state === "done" ? "done" : ""}`, key: `${step.at}-${index}` }, /* @__PURE__ */ import_react.default.createElement("span", { className: "dsms-step-dot" }, step.state === "done" ? "\u2713" : ""), /* @__PURE__ */ import_react.default.createElement("div", null, step.detail || step.title)))) : null, done ? /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-notice", role: "status" }, reloaded ? t.operationReloaded : `${t.operationDone}${state.result?.needsRestart ? ` ${t.needRestart}` : ""}`) : null);
 }
 function ConfirmDialog({ title, message, t, onClose, onConfirm, busy }) {
   return /* @__PURE__ */ import_react.default.createElement(Modal, { title, closeLabel: t.close, onClose: busy ? () => {
@@ -578,15 +624,17 @@ function InstalledSection({ api, t, kind, entries, onChanged, onOperation }) {
   return /* @__PURE__ */ import_react.default.createElement("section", { className: "dsms-section" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-section-head" }, /* @__PURE__ */ import_react.default.createElement("div", null, /* @__PURE__ */ import_react.default.createElement("h2", null, t.installedTitle), /* @__PURE__ */ import_react.default.createElement("p", null, t.installedHint)), /* @__PURE__ */ import_react.default.createElement(Badge, null, items.length, " ", t.countUnit)), /* @__PURE__ */ import_react.default.createElement(ErrorBox, { error: actionError }), !items.length ? /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-empty" }, /* @__PURE__ */ import_react.default.createElement("strong", null, t.installedEmpty)) : /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-list" }, items.map((entry) => {
     const state = entry.live?.state || entry.state;
     const tone = ["installed"].includes(state) ? "ok" : ["failed", "missing"].includes(state) ? "error" : "warn";
-    return /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-row", key: entry.id }, /* @__PURE__ */ import_react.default.createElement(Monogram, { name: entry.name }), /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-row-main" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-row-title" }, /* @__PURE__ */ import_react.default.createElement("strong", null, entry.name), /* @__PURE__ */ import_react.default.createElement(Badge, { tone }, stateText(t, state))), /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-meta" }, /* @__PURE__ */ import_react.default.createElement("span", null, entry.sourceId), /* @__PURE__ */ import_react.default.createElement("span", null, new Date(entry.updatedAt).toLocaleString())), entry.live?.error || entry.error ? /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-error", style: { marginTop: 8 } }, entry.live?.error || entry.error) : null), /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-row-actions" }, /* @__PURE__ */ import_react.default.createElement(Button, { size: "small", onClick: () => update(entry), disabled: busy }, t.update), /* @__PURE__ */ import_react.default.createElement(Button, { size: "small", variant: "danger", onClick: () => setRemoving(entry), disabled: busy }, t.remove)));
+    const pending = Boolean(entry.live?.pendingAction);
+    return /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-row", key: entry.id }, /* @__PURE__ */ import_react.default.createElement(Monogram, { name: entry.name }), /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-row-main" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-row-title" }, /* @__PURE__ */ import_react.default.createElement("strong", null, entry.name), /* @__PURE__ */ import_react.default.createElement(Badge, { tone }, stateText(t, state))), /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-meta" }, /* @__PURE__ */ import_react.default.createElement("span", null, entry.sourceId), /* @__PURE__ */ import_react.default.createElement("span", null, new Date(entry.updatedAt).toLocaleString())), kind === "agent" && state === "installed" ? /* @__PURE__ */ import_react.default.createElement("p", { className: "dsms-row-desc" }, t.agentModeReady) : null, kind === "agent" && state === "restart-required" ? /* @__PURE__ */ import_react.default.createElement("p", { className: "dsms-row-desc" }, t.agentModeRestart) : null, entry.live?.error || entry.error ? /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-error", style: { marginTop: 8 } }, entry.live?.error || entry.error) : null), /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-row-actions" }, /* @__PURE__ */ import_react.default.createElement(Button, { size: "small", onClick: () => update(entry), disabled: busy || pending }, t.update), /* @__PURE__ */ import_react.default.createElement(Button, { size: "small", variant: "danger", onClick: () => setRemoving(entry), disabled: busy || pending }, t.remove)));
   })), removing ? /* @__PURE__ */ import_react.default.createElement(ConfirmDialog, { title: t.removeTitle, message: `${removing.name}
 
 ${t.removeConfirm}`, t, onClose: () => setRemoving(null), onConfirm: remove, busy }) : null);
 }
-function ResourceRow({ item, t, badges, onOpen, onInstall }) {
-  return /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-row" }, /* @__PURE__ */ import_react.default.createElement(Monogram, { name: item.name || item.id }), /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-row-main" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-row-title" }, /* @__PURE__ */ import_react.default.createElement("strong", null, item.name || item.id), badges), item.description ? /* @__PURE__ */ import_react.default.createElement("p", { className: "dsms-row-desc" }, item.description) : null, /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-meta" }, /* @__PURE__ */ import_react.default.createElement("span", null, item.id), item.framework ? /* @__PURE__ */ import_react.default.createElement("span", null, item.framework) : null, item.downloads ? /* @__PURE__ */ import_react.default.createElement("span", null, item.downloads, " ", t.downloads) : null)), /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-row-actions" }, /* @__PURE__ */ import_react.default.createElement(Button, { size: "small", onClick: onOpen }, t.details), onInstall ? /* @__PURE__ */ import_react.default.createElement(Button, { size: "small", variant: "primary", onClick: onInstall }, t.installShort) : null));
+function ResourceRow({ item, t, badges, onOpen, onInstall, openLabel }) {
+  return /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-row" }, /* @__PURE__ */ import_react.default.createElement(Monogram, { name: item.name || item.id }), /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-row-main" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-row-title" }, /* @__PURE__ */ import_react.default.createElement("strong", null, item.name || item.id), badges), item.description ? /* @__PURE__ */ import_react.default.createElement("p", { className: "dsms-row-desc" }, item.description) : null, /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-meta" }, /* @__PURE__ */ import_react.default.createElement("span", null, item.id), item.framework ? /* @__PURE__ */ import_react.default.createElement("span", null, item.framework) : null, item.downloads ? /* @__PURE__ */ import_react.default.createElement("span", null, item.downloads, " ", t.downloads) : null)), /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-row-actions" }, /* @__PURE__ */ import_react.default.createElement(Button, { size: "small", onClick: onOpen }, openLabel || t.details), onInstall ? /* @__PURE__ */ import_react.default.createElement(Button, { size: "small", variant: "primary", onClick: onInstall }, t.installShort) : null));
 }
 function DetailDialog({ api, t, kind, id, onClose, onOperation }) {
+  const fieldId = import_react.default.useId().replace(/:/g, "");
   const [detail, setDetail] = import_react.default.useState(null);
   const [error, setError] = import_react.default.useState(null);
   const [busy, setBusy] = import_react.default.useState(false);
@@ -614,7 +662,10 @@ function DetailDialog({ api, t, kind, id, onClose, onOperation }) {
   const installMcp = (config2) => start({ kind: "mcp", id, options: { configIndex: config2.index, inputs } });
   const config = detail?.preflight?.configs?.[selectedConfig];
   return /* @__PURE__ */ import_react.default.createElement(Modal, { title: detail?.name || id, subtitle: detail?.id, closeLabel: t.close, onClose: busy ? () => {
-  } : onClose, wide: true, footer: /* @__PURE__ */ import_react.default.createElement(Button, { onClick: onClose, disabled: busy }, t.close) }, !detail && !error ? /* @__PURE__ */ import_react.default.createElement(Spinner, { text: t.detailLoading }) : null, /* @__PURE__ */ import_react.default.createElement(ErrorBox, { error }), detail ? /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, null, detail.description ? /* @__PURE__ */ import_react.default.createElement("p", { style: { margin: 0, fontSize: 13, lineHeight: 1.65, color: "var(--dsw-alias-label-secondary)" } }, detail.description) : null, /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-meta" }, detail.license ? /* @__PURE__ */ import_react.default.createElement("span", null, t.license, ": ", detail.license) : null, detail.framework ? /* @__PURE__ */ import_react.default.createElement("span", null, detail.framework) : null, detail.sourceUrl ? /* @__PURE__ */ import_react.default.createElement("a", { href: detail.sourceUrl, target: "_blank", rel: "noreferrer" }, t.source) : null), kind === "skill" ? /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-config" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-config-head" }, /* @__PURE__ */ import_react.default.createElement("strong", null, detail.preflight?.skillName), /* @__PURE__ */ import_react.default.createElement(Badge, { tone: "ok" }, t.install)), /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-muted" }, t.skillNote), /* @__PURE__ */ import_react.default.createElement(Button, { variant: "primary", onClick: installSkill, disabled: busy }, busy ? t.loading : t.install)) : null, kind === "agent" ? /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-config" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-config-head" }, /* @__PURE__ */ import_react.default.createElement("strong", null, t.compatibility), /* @__PURE__ */ import_react.default.createElement(Badge, { tone: detail.preflight?.partial ? "warn" : "ok" }, detail.preflight?.partial ? t.partial : t.installed)), /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-meta" }, /* @__PURE__ */ import_react.default.createElement("span", null, t.persona, ": ", detail.preflight?.counts?.personaFiles || 0), /* @__PURE__ */ import_react.default.createElement("span", null, t.skills, ": ", detail.preflight?.counts?.skills || 0), /* @__PURE__ */ import_react.default.createElement("span", null, t.mcps, ": ", detail.preflight?.counts?.mcps || 0), /* @__PURE__ */ import_react.default.createElement("span", null, t.skipped, ": ", detail.preflight?.counts?.skippedMcps || 0)), (detail.preflight?.issues || []).map((issue, index) => /* @__PURE__ */ import_react.default.createElement("div", { className: `dsms-issue ${issue.level}`, key: index }, /* @__PURE__ */ import_react.default.createElement("span", { className: "dsms-issue-dot" }), /* @__PURE__ */ import_react.default.createElement("span", null, issue.text))), detail.preflight?.commands?.length ? /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-notice", style: { whiteSpace: "pre-wrap" } }, detail.preflight.commands.map((command) => `${command.name}: ${command.command} ${(command.args || []).join(" ")}`).join("\n")) : null, detail.preflight?.partial ? /* @__PURE__ */ import_react.default.createElement("label", { className: "dsms-check" }, /* @__PURE__ */ import_react.default.createElement("input", { type: "checkbox", checked: allowPartial, onChange: (event) => setAllowPartial(event.target.checked) }), /* @__PURE__ */ import_react.default.createElement("span", null, t.allowPartial)) : null, /* @__PURE__ */ import_react.default.createElement(Button, { variant: "primary", onClick: installAgent, disabled: busy || detail.preflight?.partial && !allowPartial }, busy ? t.loading : t.installAgent)) : null, kind === "mcp" ? detail.preflight?.configs?.length ? /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, null, /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-field" }, /* @__PURE__ */ import_react.default.createElement("label", null, t.transports), /* @__PURE__ */ import_react.default.createElement("select", { className: "dsms-select", value: selectedConfig, onChange: (event) => setSelectedConfig(Number(event.target.value)) }, detail.preflight.configs.map((item, index) => /* @__PURE__ */ import_react.default.createElement("option", { key: index, value: index }, item.transport, " \xB7 ", item.command || item.urlHint || item.serverName)))), config ? /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-config" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-config-head" }, /* @__PURE__ */ import_react.default.createElement("strong", null, config.serverName), /* @__PURE__ */ import_react.default.createElement(Badge, { tone: config.supported ? "ok" : "error" }, config.transport)), config.command ? /* @__PURE__ */ import_react.default.createElement("code", null, config.command, " ", (config.parameters || []).length ? "" : "") : null, config.urlHint ? /* @__PURE__ */ import_react.default.createElement("code", null, config.urlHint) : null, (config.parameters || []).map((parameter) => /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-field", key: parameter.key }, /* @__PURE__ */ import_react.default.createElement("label", null, parameter.name || parameter.key, parameter.required ? ` \xB7 ${t.requiresInput}` : "", parameter.secret ? ` \xB7 ${t.secret}` : ""), /* @__PURE__ */ import_react.default.createElement("input", { className: "dsms-input", type: parameter.secret ? "password" : "text", value: inputs[parameter.key] || "", onChange: (event) => setInputs((current) => ({ ...current, [parameter.key]: event.target.value })) }), parameter.description ? /* @__PURE__ */ import_react.default.createElement("small", null, parameter.description) : null)), /* @__PURE__ */ import_react.default.createElement(Button, { variant: "primary", onClick: () => installMcp(config), disabled: busy || !config.supported }, busy ? t.loading : t.install)) : null) : /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-notice" }, t.noConfig) : null, detail.readme ? /* @__PURE__ */ import_react.default.createElement("details", null, /* @__PURE__ */ import_react.default.createElement("summary", { className: "dsms-muted" }, t.details), /* @__PURE__ */ import_react.default.createElement("pre", { style: { whiteSpace: "pre-wrap", fontSize: 11, lineHeight: 1.6, maxHeight: 260, overflow: "auto" } }, detail.readme)) : null) : null);
+  } : onClose, wide: true, footer: /* @__PURE__ */ import_react.default.createElement(Button, { onClick: onClose, disabled: busy }, t.close) }, !detail && !error ? /* @__PURE__ */ import_react.default.createElement(Spinner, { text: t.detailLoading }) : null, /* @__PURE__ */ import_react.default.createElement(ErrorBox, { error }), detail ? /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, null, detail.description ? /* @__PURE__ */ import_react.default.createElement("p", { style: { margin: 0, fontSize: 13, lineHeight: 1.65, color: "var(--dsw-alias-label-secondary)" } }, detail.description) : null, /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-meta" }, detail.license ? /* @__PURE__ */ import_react.default.createElement("span", null, t.license, ": ", detail.license) : null, detail.framework ? /* @__PURE__ */ import_react.default.createElement("span", null, detail.framework) : null, detail.sourceUrl ? /* @__PURE__ */ import_react.default.createElement("a", { href: detail.sourceUrl, target: "_blank", rel: "noreferrer" }, t.source) : null), kind === "skill" ? /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-config" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-config-head" }, /* @__PURE__ */ import_react.default.createElement("strong", null, detail.preflight?.skillName), /* @__PURE__ */ import_react.default.createElement(Badge, { tone: "ok" }, t.install)), /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-muted" }, t.skillNote), /* @__PURE__ */ import_react.default.createElement(Button, { variant: "primary", onClick: installSkill, disabled: busy }, busy ? t.loading : t.install)) : null, kind === "agent" ? /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-config" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-config-head" }, /* @__PURE__ */ import_react.default.createElement("strong", null, t.compatibility), /* @__PURE__ */ import_react.default.createElement(Badge, { tone: detail.preflight?.partial ? "warn" : "ok" }, detail.preflight?.partial ? t.partial : t.compatibleReady)), /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-meta" }, /* @__PURE__ */ import_react.default.createElement("span", null, t.persona, ": ", detail.preflight?.counts?.personaFiles || 0), /* @__PURE__ */ import_react.default.createElement("span", null, t.skills, ": ", detail.preflight?.counts?.skills || 0), /* @__PURE__ */ import_react.default.createElement("span", null, t.mcps, ": ", detail.preflight?.counts?.mcps || 0), /* @__PURE__ */ import_react.default.createElement("span", null, t.skipped, ": ", detail.preflight?.counts?.skippedMcps || 0)), (detail.preflight?.issues || []).map((issue, index) => /* @__PURE__ */ import_react.default.createElement("div", { className: `dsms-issue ${issue.level}`, key: index }, /* @__PURE__ */ import_react.default.createElement("span", { className: "dsms-issue-dot" }), /* @__PURE__ */ import_react.default.createElement("span", null, issue.text))), detail.preflight?.commands?.length ? /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-notice", style: { whiteSpace: "pre-wrap" } }, detail.preflight.commands.map((command) => `${command.name}: ${command.command} ${(command.args || []).join(" ")}`).join("\n")) : null, detail.preflight?.partial ? /* @__PURE__ */ import_react.default.createElement("label", { className: "dsms-check" }, /* @__PURE__ */ import_react.default.createElement("input", { type: "checkbox", checked: allowPartial, onChange: (event) => setAllowPartial(event.target.checked) }), /* @__PURE__ */ import_react.default.createElement("span", null, t.allowPartial)) : null, /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-muted" }, t.agentModeHint), /* @__PURE__ */ import_react.default.createElement(Button, { variant: "primary", onClick: installAgent, disabled: busy || detail.preflight?.partial && !allowPartial }, busy ? t.loading : t.installAgent)) : null, kind === "mcp" ? detail.preflight?.configs?.length ? /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, null, /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-field" }, /* @__PURE__ */ import_react.default.createElement("label", { htmlFor: `${fieldId}-transport` }, t.transports), /* @__PURE__ */ import_react.default.createElement("select", { id: `${fieldId}-transport`, className: "dsms-select", value: selectedConfig, onChange: (event) => setSelectedConfig(Number(event.target.value)) }, detail.preflight.configs.map((item, index) => /* @__PURE__ */ import_react.default.createElement("option", { key: index, value: index }, item.transport, " \xB7 ", item.command || item.urlHint || item.serverName)))), config ? /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-config" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-config-head" }, /* @__PURE__ */ import_react.default.createElement("strong", null, config.serverName), /* @__PURE__ */ import_react.default.createElement(Badge, { tone: config.supported ? "ok" : "error" }, config.transport)), config.command ? /* @__PURE__ */ import_react.default.createElement("code", null, config.command, " ", (config.parameters || []).length ? "" : "") : null, config.urlHint ? /* @__PURE__ */ import_react.default.createElement("code", null, config.urlHint) : null, (config.parameters || []).map((parameter, index) => {
+    const inputId = `${fieldId}-parameter-${index}`;
+    return /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-field", key: parameter.key }, /* @__PURE__ */ import_react.default.createElement("label", { htmlFor: inputId }, parameter.name || parameter.key, parameter.required ? ` \xB7 ${t.requiresInput}` : "", parameter.secret ? ` \xB7 ${t.secret}` : ""), /* @__PURE__ */ import_react.default.createElement("input", { id: inputId, className: "dsms-input", type: parameter.secret ? "password" : "text", value: inputs[parameter.key] || "", onChange: (event) => setInputs((current) => ({ ...current, [parameter.key]: event.target.value })) }), parameter.description ? /* @__PURE__ */ import_react.default.createElement("small", null, parameter.description) : null);
+  }), /* @__PURE__ */ import_react.default.createElement(Button, { variant: "primary", onClick: () => installMcp(config), disabled: busy || !config.supported }, busy ? t.loading : t.install)) : null) : /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-notice" }, t.noConfig) : null, detail.readme ? /* @__PURE__ */ import_react.default.createElement("details", null, /* @__PURE__ */ import_react.default.createElement("summary", { className: "dsms-muted" }, t.details), /* @__PURE__ */ import_react.default.createElement("pre", { style: { whiteSpace: "pre-wrap", fontSize: 11, lineHeight: 1.6, maxHeight: 260, overflow: "auto" } }, detail.readme)) : null) : null);
 }
 function useResourceSearch(api, kind, query, category) {
   const [items, setItems] = import_react.default.useState([]);
@@ -624,26 +675,46 @@ function useResourceSearch(api, kind, query, category) {
   const [loading, setLoading] = import_react.default.useState(false);
   const [error, setError] = import_react.default.useState(null);
   const [revision, setRevision] = import_react.default.useState(0);
-  const load = async (nextPage, replace) => {
+  const sequence = import_react.default.useRef(0);
+  const activeController = import_react.default.useRef(null);
+  const load = import_react.default.useCallback(async (nextPage, replace) => {
+    activeController.current?.abort();
+    const controller = new AbortController();
+    activeController.current = controller;
+    const current = ++sequence.current;
     setLoading(true);
     setError(null);
     try {
-      const result = await api.call("search", { kind, query, page: nextPage, category });
-      setItems((current) => replace ? result.items : [...current, ...result.items]);
+      const result = await api.call("search", { kind, query, page: nextPage, category }, controller.signal);
+      if (current !== sequence.current) return;
+      setItems((current2) => replace ? result.items : [...current2, ...result.items]);
       setPage(nextPage);
       setTotal(result.total);
       setCapped(result.capped === true);
     } catch (err) {
-      setError(err);
+      if (current === sequence.current && err?.name !== "AbortError") setError(err);
     } finally {
-      setLoading(false);
+      if (current === sequence.current) setLoading(false);
     }
-  };
+  }, [api, kind, query, category]);
   import_react.default.useEffect(() => {
     const timer = setTimeout(() => load(1, true), 260);
-    return () => clearTimeout(timer);
-  }, [query, category, revision]);
-  return { items, page, total, capped, loading, error, loadMore: () => load(page + 1, false), refresh: () => setRevision((x) => x + 1) };
+    return () => {
+      clearTimeout(timer);
+      activeController.current?.abort();
+      sequence.current += 1;
+    };
+  }, [load, revision]);
+  return {
+    items,
+    page,
+    total,
+    capped,
+    loading,
+    error,
+    loadMore: () => load(page + 1, false),
+    refresh: () => setRevision((x) => x + 1)
+  };
 }
 function ExplorerPage({ ctx, api, kind, t }) {
   const [status, setStatus] = import_react.default.useState(null);
@@ -705,11 +776,20 @@ function ExplorerPage({ ctx, api, kind, t }) {
   }, [toast]);
   const onOperation = (id) => setOperationId(id);
   const afterOperation = async (op) => {
-    await Promise.all([refreshStatus(), refreshInstalled()]).catch(() => {
-    });
-    if (kind === "mcp") refreshCloud();
+    const refreshView = async () => {
+      await Promise.all([refreshStatus(), refreshInstalled()]).catch(() => {
+      });
+      if (kind === "mcp") refreshCloud();
+    };
+    await refreshView();
+    if (op?.reloaded) {
+      for (const delay of [800, 1600]) {
+        await new Promise((resolve) => setTimeout(resolve, delay));
+        await refreshView();
+      }
+    }
     if (search.items?.length) search.refresh();
-    if (op?.state === "done") setToast({ text: kind === "mcp" && op.type === "sync-cloud" ? t.cloudSynced : t.operationDone, tone: "ok" });
+    if (op?.state === "done" && !op.reloaded) setToast({ text: kind === "mcp" && op.type === "sync-cloud" ? t.cloudSynced : t.operationDone, tone: "ok" });
   };
   const title = kind === "mcp" ? t.mcpTitle : kind === "skill" ? t.skillsTitle : t.agentsTitle;
   const subtitle = kind === "mcp" ? t.mcpSubtitle : kind === "skill" ? t.skillsSubtitle : t.agentsSubtitle;
@@ -749,7 +829,7 @@ function ExplorerPage({ ctx, api, kind, t }) {
       setToast({ text: err.message, tone: "error" });
     }
   };
-  return /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-root" }, /* @__PURE__ */ import_react.default.createElement(Styles, null), /* @__PURE__ */ import_react.default.createElement("header", { className: "dsms-hero" }, /* @__PURE__ */ import_react.default.createElement("div", null, /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-brand" }, /* @__PURE__ */ import_react.default.createElement("span", { className: "dsms-logo" }, "M"), t.brand), /* @__PURE__ */ import_react.default.createElement("h1", null, title), /* @__PURE__ */ import_react.default.createElement("p", null, subtitle)), /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-actions" }, /* @__PURE__ */ import_react.default.createElement(Button, { icon: "refresh", onClick: refreshAll }, t.refresh))), /* @__PURE__ */ import_react.default.createElement(SetupBanner, { status, t, onConfigure: () => setTokenOpen(true) }), /* @__PURE__ */ import_react.default.createElement(ErrorBox, { error: pageError }), kind === "mcp" ? /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, null, /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-subtabs", role: "group", "aria-label": t.mcpTab }, /* @__PURE__ */ import_react.default.createElement("button", { type: "button", className: "dsms-subtab", "aria-pressed": mcpMode === "cloud", onClick: () => setMcpMode("cloud") }, t.cloud), /* @__PURE__ */ import_react.default.createElement("button", { type: "button", className: "dsms-subtab", "aria-pressed": mcpMode === "community", onClick: () => setMcpMode("community") }, t.community)), mcpMode === "cloud" ? /* @__PURE__ */ import_react.default.createElement("section", { className: "dsms-section" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-section-head" }, /* @__PURE__ */ import_react.default.createElement("div", null, /* @__PURE__ */ import_react.default.createElement("p", null, t.quickSync)), /* @__PURE__ */ import_react.default.createElement(Button, { variant: "primary", size: "small", onClick: startSync, disabled: !status?.tokenConfigured }, t.syncAll)), !status?.tokenConfigured ? /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-empty" }, /* @__PURE__ */ import_react.default.createElement("strong", null, t.notConfigured), /* @__PURE__ */ import_react.default.createElement("span", null, t.setupHint)) : null, /* @__PURE__ */ import_react.default.createElement(ErrorBox, { error: cloudError }), cloudLoading ? /* @__PURE__ */ import_react.default.createElement(Spinner, { text: t.loading }) : null, !cloudLoading && status?.tokenConfigured && !cloudEntries.length ? /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-empty" }, /* @__PURE__ */ import_react.default.createElement("strong", null, t.cloudEmpty), /* @__PURE__ */ import_react.default.createElement("span", null, t.cloudHint)) : null, cloudEntries.length ? /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-list" }, cloudEntries.map((entry) => /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-row", key: entry.id }, /* @__PURE__ */ import_react.default.createElement(Monogram, { name: entry.name }), /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-row-main" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-row-title" }, /* @__PURE__ */ import_react.default.createElement("strong", null, entry.name), entry.installed ? /* @__PURE__ */ import_react.default.createElement(Badge, { tone: "ok" }, t.installed) : null), entry.description ? /* @__PURE__ */ import_react.default.createElement("p", { className: "dsms-row-desc" }, entry.description) : null, /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-meta" }, (entry.endpoints || []).map((endpoint) => /* @__PURE__ */ import_react.default.createElement("span", { key: endpoint.endpointId }, endpoint.transport === "sse" ? "SSE" : "HTTP", " \xB7 ", endpoint.hint, endpoint.authRequired ? " \xB7 key" : "", endpoint.expiration ? ` \xB7 ${endpoint.expiration}` : "")))), /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-row-actions" }, (entry.endpoints || []).filter((endpoint) => endpoint.accessible).map((endpoint) => /* @__PURE__ */ import_react.default.createElement(Button, { key: endpoint.endpointId, size: "small", variant: "primary", onClick: () => installCloud(entry, endpoint) }, endpoint.transport === "sse" ? "SSE" : "HTTP", " ", t.installShort)))))) : null) : /* @__PURE__ */ import_react.default.createElement("section", { className: "dsms-section" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-hsearch" }, /* @__PURE__ */ import_react.default.createElement("input", { className: "dsms-input dsms-search", value: query, onChange: (event) => setQuery(event.target.value), placeholder, "aria-label": placeholder }), /* @__PURE__ */ import_react.default.createElement(Button, { icon: "search", onClick: search.refresh }, t.search), /* @__PURE__ */ import_react.default.createElement("select", { className: "dsms-select", value: category, onChange: (event) => setCategory(event.target.value), "aria-label": t.filterLabel }, /* @__PURE__ */ import_react.default.createElement("option", { value: "" }, t.filterAll), /* @__PURE__ */ import_react.default.createElement("option", { value: "browser-automation" }, t.filterBrowser), /* @__PURE__ */ import_react.default.createElement("option", { value: "search" }, t.filterSearch), /* @__PURE__ */ import_react.default.createElement("option", { value: "developer-tools" }, t.filterDeveloper), /* @__PURE__ */ import_react.default.createElement("option", { value: "communication" }, t.filterCommunication))), search.capped ? /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-notice" }, t.searchCapped) : null, /* @__PURE__ */ import_react.default.createElement(ErrorBox, { error: search.error }), search.loading && !search.items.length ? /* @__PURE__ */ import_react.default.createElement(Spinner, { text: t.loading }) : null, !search.loading && !search.items.length ? /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-empty" }, /* @__PURE__ */ import_react.default.createElement("strong", null, t.noResult), /* @__PURE__ */ import_react.default.createElement("span", null, t.noResultHint)) : null, search.items.length ? /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-list" }, search.items.map((item) => /* @__PURE__ */ import_react.default.createElement(ResourceRow, { key: item.id, item, t, badges: item.hosted ? /* @__PURE__ */ import_react.default.createElement(Badge, null, "Hosted") : null, onOpen: () => setDetailId(item.id) }))) : null, search.items.length && search.items.length < search.total ? /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-more" }, /* @__PURE__ */ import_react.default.createElement(Button, { onClick: search.loadMore, disabled: search.loading }, search.loading ? t.loading : t.loadMore)) : null)) : /* @__PURE__ */ import_react.default.createElement("section", { className: "dsms-section" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-hsearch" }, /* @__PURE__ */ import_react.default.createElement("input", { className: "dsms-input dsms-search", value: query, onChange: (event) => setQuery(event.target.value), placeholder, "aria-label": placeholder }), /* @__PURE__ */ import_react.default.createElement(Button, { icon: "search", onClick: search.refresh }, t.search)), /* @__PURE__ */ import_react.default.createElement(ErrorBox, { error: search.error }), search.loading && !search.items.length ? /* @__PURE__ */ import_react.default.createElement(Spinner, { text: t.loading }) : null, !search.loading && !search.items.length ? /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-empty" }, /* @__PURE__ */ import_react.default.createElement("strong", null, t.noResult), /* @__PURE__ */ import_react.default.createElement("span", null, t.noResultHint)) : null, search.items.length ? /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-list" }, search.items.map((item) => /* @__PURE__ */ import_react.default.createElement(ResourceRow, { key: item.id, item, t, badges: kind === "agent" && item.framework ? /* @__PURE__ */ import_react.default.createElement(Badge, null, item.framework) : null, onOpen: () => setDetailId(item.id), onInstall: kind === "skill" ? () => installSkillDirect(item) : null }))) : null, search.items.length && search.items.length < search.total ? /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-more" }, /* @__PURE__ */ import_react.default.createElement(Button, { onClick: search.loadMore, disabled: search.loading }, search.loading ? t.loading : t.loadMore)) : null), /* @__PURE__ */ import_react.default.createElement(InstalledSection, { api, t, kind, entries, onChanged: () => {
+  return /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-page" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-section-intro" }, /* @__PURE__ */ import_react.default.createElement("div", null, /* @__PURE__ */ import_react.default.createElement("h2", null, title), /* @__PURE__ */ import_react.default.createElement("p", null, subtitle)), /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-actions" }, /* @__PURE__ */ import_react.default.createElement(Button, { icon: "refresh", onClick: refreshAll }, t.refresh))), /* @__PURE__ */ import_react.default.createElement(SetupBanner, { status, t, onConfigure: () => setTokenOpen(true) }), /* @__PURE__ */ import_react.default.createElement(ErrorBox, { error: pageError }), kind === "mcp" ? /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, null, /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-subtabs", role: "group", "aria-label": t.mcpTab }, /* @__PURE__ */ import_react.default.createElement("button", { type: "button", className: "dsms-subtab", "aria-pressed": mcpMode === "cloud", onClick: () => setMcpMode("cloud") }, t.cloud), /* @__PURE__ */ import_react.default.createElement("button", { type: "button", className: "dsms-subtab", "aria-pressed": mcpMode === "community", onClick: () => setMcpMode("community") }, t.community)), mcpMode === "cloud" ? /* @__PURE__ */ import_react.default.createElement("section", { className: "dsms-section", "aria-busy": cloudLoading }, /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-section-head" }, /* @__PURE__ */ import_react.default.createElement("div", null, /* @__PURE__ */ import_react.default.createElement("p", null, t.quickSync)), /* @__PURE__ */ import_react.default.createElement(Button, { variant: "primary", size: "small", onClick: startSync, disabled: !status?.tokenConfigured }, t.syncAll)), !status?.tokenConfigured ? /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-empty" }, /* @__PURE__ */ import_react.default.createElement("strong", null, t.notConfigured), /* @__PURE__ */ import_react.default.createElement("span", null, t.setupHint)) : null, /* @__PURE__ */ import_react.default.createElement(ErrorBox, { error: cloudError }), cloudLoading ? /* @__PURE__ */ import_react.default.createElement(Spinner, { text: t.loading }) : null, !cloudLoading && status?.tokenConfigured && !cloudEntries.length ? /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-empty" }, /* @__PURE__ */ import_react.default.createElement("strong", null, t.cloudEmpty), /* @__PURE__ */ import_react.default.createElement("span", null, t.cloudHint)) : null, cloudEntries.length ? /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-list" }, cloudEntries.map((entry) => /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-row", key: entry.id }, /* @__PURE__ */ import_react.default.createElement(Monogram, { name: entry.name }), /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-row-main" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-row-title" }, /* @__PURE__ */ import_react.default.createElement("strong", null, entry.name), entry.installed ? /* @__PURE__ */ import_react.default.createElement(Badge, { tone: "ok" }, t.installed) : null), entry.description ? /* @__PURE__ */ import_react.default.createElement("p", { className: "dsms-row-desc" }, entry.description) : null, /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-meta" }, (entry.endpoints || []).map((endpoint) => /* @__PURE__ */ import_react.default.createElement("span", { key: endpoint.endpointId }, endpoint.transport === "sse" ? "SSE" : "HTTP", " \xB7 ", endpoint.hint, endpoint.authRequired ? " \xB7 key" : "", endpoint.expiration ? ` \xB7 ${endpoint.expiration}` : "")))), /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-row-actions" }, (entry.endpoints || []).filter((endpoint) => endpoint.accessible).map((endpoint) => /* @__PURE__ */ import_react.default.createElement(Button, { key: endpoint.endpointId, size: "small", variant: "primary", onClick: () => installCloud(entry, endpoint) }, endpoint.transport === "sse" ? "SSE" : "HTTP", " ", t.installShort)))))) : null) : /* @__PURE__ */ import_react.default.createElement("section", { className: "dsms-section", "aria-busy": search.loading }, /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-hsearch" }, /* @__PURE__ */ import_react.default.createElement("input", { className: "dsms-input dsms-search", value: query, onChange: (event) => setQuery(event.target.value), placeholder, "aria-label": placeholder }), /* @__PURE__ */ import_react.default.createElement(Button, { icon: "search", onClick: search.refresh }, t.search), /* @__PURE__ */ import_react.default.createElement("select", { className: "dsms-select", value: category, onChange: (event) => setCategory(event.target.value), "aria-label": t.filterLabel }, /* @__PURE__ */ import_react.default.createElement("option", { value: "" }, t.filterAll), /* @__PURE__ */ import_react.default.createElement("option", { value: "browser-automation" }, t.filterBrowser), /* @__PURE__ */ import_react.default.createElement("option", { value: "search" }, t.filterSearch), /* @__PURE__ */ import_react.default.createElement("option", { value: "developer-tools" }, t.filterDeveloper), /* @__PURE__ */ import_react.default.createElement("option", { value: "communication" }, t.filterCommunication))), search.capped ? /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-notice" }, t.searchCapped) : null, /* @__PURE__ */ import_react.default.createElement(ErrorBox, { error: search.error }), search.loading && !search.items.length ? /* @__PURE__ */ import_react.default.createElement(Spinner, { text: t.loading }) : null, !search.loading && !search.items.length ? /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-empty" }, /* @__PURE__ */ import_react.default.createElement("strong", null, t.noResult), /* @__PURE__ */ import_react.default.createElement("span", null, t.noResultHint)) : null, search.items.length ? /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-list" }, search.items.map((item) => /* @__PURE__ */ import_react.default.createElement(ResourceRow, { key: item.id, item, t, badges: item.hosted ? /* @__PURE__ */ import_react.default.createElement(Badge, null, "Hosted") : null, onOpen: () => setDetailId(item.id) }))) : null, search.items.length && search.items.length < search.total ? /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-more" }, /* @__PURE__ */ import_react.default.createElement(Button, { onClick: search.loadMore, disabled: search.loading }, search.loading ? t.loading : t.loadMore)) : null)) : /* @__PURE__ */ import_react.default.createElement("section", { className: "dsms-section", "aria-busy": search.loading }, /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-hsearch" }, /* @__PURE__ */ import_react.default.createElement("input", { className: "dsms-input dsms-search", value: query, onChange: (event) => setQuery(event.target.value), placeholder, "aria-label": placeholder }), /* @__PURE__ */ import_react.default.createElement(Button, { icon: "search", onClick: search.refresh }, t.search)), /* @__PURE__ */ import_react.default.createElement(ErrorBox, { error: search.error }), search.loading && !search.items.length ? /* @__PURE__ */ import_react.default.createElement(Spinner, { text: t.loading }) : null, !search.loading && !search.items.length ? /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-empty" }, /* @__PURE__ */ import_react.default.createElement("strong", null, t.noResult), /* @__PURE__ */ import_react.default.createElement("span", null, t.noResultHint)) : null, search.items.length ? /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-list" }, search.items.map((item) => /* @__PURE__ */ import_react.default.createElement(ResourceRow, { key: item.id, item, t, badges: kind === "agent" && item.framework ? /* @__PURE__ */ import_react.default.createElement(Badge, null, item.framework) : null, onOpen: () => setDetailId(item.id), onInstall: kind === "skill" ? () => installSkillDirect(item) : null, openLabel: kind === "agent" ? t.reviewImport : void 0 }))) : null, search.items.length && search.items.length < search.total ? /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-more" }, /* @__PURE__ */ import_react.default.createElement(Button, { onClick: search.loadMore, disabled: search.loading }, search.loading ? t.loading : t.loadMore)) : null), /* @__PURE__ */ import_react.default.createElement(InstalledSection, { api, t, kind, entries, onChanged: () => {
     Promise.all([refreshInstalled(), refreshStatus()]).catch(() => {
     });
     if (kind === "mcp") refreshCloud();
@@ -761,11 +841,74 @@ function ExplorerPage({ ctx, api, kind, t }) {
     afterOperation(null);
   }, onFinished: afterOperation }) : null);
 }
-function makePage(ctx, api, kind) {
+var SECTIONS = [
+  { id: "mcp", labelKey: "mcpTab" },
+  { id: "skill", labelKey: "skillsTab" },
+  { id: "agent", labelKey: "agentsTab" }
+];
+function ModelScopeHub({ ctx, api, t }) {
+  const [active, setActive] = import_react.default.useState("mcp");
+  const baseId = import_react.default.useId().replace(/:/g, "");
+  const tabRefs = import_react.default.useRef({});
+  const focusAfterChange = import_react.default.useRef(null);
+  import_react.default.useEffect(() => {
+    const id = focusAfterChange.current;
+    if (!id) return;
+    focusAfterChange.current = null;
+    tabRefs.current[id]?.focus();
+  }, [active]);
+  const selectTab = (id, focus) => {
+    if (focus) focusAfterChange.current = id;
+    setActive(id);
+  };
+  const onTabKeyDown = (event, index) => {
+    let next;
+    if (event.key === "ArrowRight") next = (index + 1) % SECTIONS.length;
+    else if (event.key === "ArrowLeft") next = (index - 1 + SECTIONS.length) % SECTIONS.length;
+    else if (event.key === "Home") next = 0;
+    else if (event.key === "End") next = SECTIONS.length - 1;
+    else return;
+    event.preventDefault();
+    selectTab(SECTIONS[next].id, true);
+  };
+  return /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-root" }, /* @__PURE__ */ import_react.default.createElement(Styles, null), /* @__PURE__ */ import_react.default.createElement("header", { className: "dsms-hub-intro" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-brand" }, /* @__PURE__ */ import_react.default.createElement("span", { className: "dsms-logo", "aria-hidden": "true" }, "M"), t.brand), /* @__PURE__ */ import_react.default.createElement("p", null, t.communitySubtitle)), /* @__PURE__ */ import_react.default.createElement("div", { className: "dsms-hubtabs", role: "tablist", "aria-label": t.sectionNavLabel }, SECTIONS.map((section, index) => {
+    const selected = active === section.id;
+    return /* @__PURE__ */ import_react.default.createElement(
+      "button",
+      {
+        key: section.id,
+        ref: (node) => {
+          tabRefs.current[section.id] = node;
+        },
+        type: "button",
+        role: "tab",
+        id: `${baseId}-tab-${section.id}`,
+        "aria-selected": selected,
+        "aria-controls": `${baseId}-panel-${section.id}`,
+        tabIndex: selected ? 0 : -1,
+        className: "dsms-hubtab",
+        onClick: () => selectTab(section.id, false),
+        onKeyDown: (event) => onTabKeyDown(event, index)
+      },
+      t[section.labelKey]
+    );
+  })), /* @__PURE__ */ import_react.default.createElement(
+    "div",
+    {
+      role: "tabpanel",
+      id: `${baseId}-panel-${active}`,
+      "aria-labelledby": `${baseId}-tab-${active}`,
+      tabIndex: 0,
+      className: "dsms-tabpanel"
+    },
+    /* @__PURE__ */ import_react.default.createElement(ExplorerPage, { key: active, ctx, api, kind: active, t })
+  ));
+}
+function makePage(ctx, api) {
   return function ModelScopePage() {
     const { lang } = useLang(ctx);
     const t = STRINGS[lang] || STRINGS.en;
-    return /* @__PURE__ */ import_react.default.createElement(ExplorerPage, { ctx, api, kind, t });
+    return /* @__PURE__ */ import_react.default.createElement(ModelScopeHub, { ctx, api, t });
   };
 }
 var index_default = {
@@ -773,12 +916,12 @@ var index_default = {
   apply(ctx) {
     const api = createApi(ctx);
     ctx.slots.inject("plugins.tab", () => {
-      const disposers = [
-        ctx.slots.register({ name: "plugins.tab", id: "modelscope-mcp", order: 20, label: () => String(ctx.locale.getSnapshot().active).startsWith("zh") ? "MCP" : "MCP" }, makePage(ctx, api, "mcp")),
-        ctx.slots.register({ name: "plugins.tab", id: "modelscope-skills", order: 21, label: () => String(ctx.locale.getSnapshot().active).startsWith("zh") ? "Skills" : "Skills" }, makePage(ctx, api, "skill")),
-        ctx.slots.register({ name: "plugins.tab", id: "modelscope-agents", order: 22, label: () => String(ctx.locale.getSnapshot().active).startsWith("zh") ? "Agents" : "Agents" }, makePage(ctx, api, "agent"))
-      ];
-      return () => disposers.forEach((dispose) => dispose());
+      return ctx.slots.register({
+        name: "plugins.tab",
+        id: "modelscope",
+        order: 20,
+        label: () => String(ctx.locale.getSnapshot().active).toLowerCase().startsWith("zh") ? "\u9B54\u642D\u793E\u533A" : "ModelScope"
+      }, makePage(ctx, api));
     });
   }
 };

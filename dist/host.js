@@ -8705,7 +8705,7 @@ var require_yauzl = __commonJS({
 });
 
 // src/host/service.js
-import { randomUUID } from "node:crypto";
+import { randomUUID as randomUUID2 } from "node:crypto";
 import { promises as fs5 } from "node:fs";
 import path5 from "node:path";
 
@@ -8736,16 +8736,29 @@ var Ledger = class {
   }
   async init() {
     await fs.mkdir(this.root, { recursive: true });
+    await this.refresh();
+  }
+  async refresh() {
+    await this.queue.catch(() => {
+    });
+    await this.#read();
+  }
+  async #read() {
     try {
       const raw = JSON.parse(await fs.readFile(this.file, "utf8"));
       if (raw && raw.schemaVersion === 1 && raw.installations && typeof raw.installations === "object") {
         this.data = { schemaVersion: 1, installations: raw.installations };
+      } else {
+        this.data = structuredClone(EMPTY);
       }
     } catch (error) {
-      if (error?.code !== "ENOENT") {
+      if (error?.code === "ENOENT") {
+        this.data = structuredClone(EMPTY);
+      } else {
         const backup = `${this.file}.broken-${Date.now()}`;
         await fs.rename(this.file, backup).catch(() => {
         });
+        this.data = structuredClone(EMPTY);
       }
     }
   }
@@ -8758,6 +8771,7 @@ var Ledger = class {
   }
   async update(id, patch) {
     this.queue = this.queue.then(async () => {
+      await this.#read();
       const current = this.data.installations[id] || {};
       const next = { ...current, ...patch, id, updatedAt: (/* @__PURE__ */ new Date()).toISOString() };
       if (!current.createdAt) next.createdAt = next.updatedAt;
@@ -8769,6 +8783,7 @@ var Ledger = class {
   }
   async remove(id) {
     this.queue = this.queue.then(async () => {
+      await this.#read();
       delete this.data.installations[id];
       await this.#flush();
     });
@@ -9397,7 +9412,8 @@ import { createHash as createHash2 } from "node:crypto";
 import { promises as fs3 } from "node:fs";
 import path3 from "node:path";
 import { fileURLToPath } from "node:url";
-var packageRoot = path3.resolve(path3.dirname(fileURLToPath(import.meta.url)), "..");
+var moduleDir = path3.dirname(fileURLToPath(import.meta.url));
+var distDir = path3.basename(moduleDir) === "dist" ? moduleDir : path3.resolve(moduleDir, "..", "..", "dist");
 function shortHash(value) {
   return createHash2("sha256").update(value).digest("hex").slice(0, 10);
 }
@@ -9430,7 +9446,7 @@ function validateRemoteUrl(value, { allowLocal = false } = {}) {
 async function bridgePath(dataRoot) {
   const dir = path3.join(dataRoot, "bin");
   await fs3.mkdir(dir, { recursive: true });
-  const source = path3.join(packageRoot, "dist", "sse-bridge.mjs");
+  const source = path3.join(distDir, "sse-bridge.mjs");
   const bytes = await fs3.readFile(source);
   const digest = createHash2("sha256").update(bytes).digest("hex").slice(0, 10);
   const target = path3.join(dir, `sse-bridge-${digest}.mjs`);
@@ -9711,9 +9727,32 @@ async function mcpPresent(host, connectorId, serverName, signal) {
 }
 
 // src/host/agents.js
-import { createHash as createHash3 } from "node:crypto";
+import { createHash as createHash3, randomUUID } from "node:crypto";
 import { promises as fs4 } from "node:fs";
 import path4 from "node:path";
+
+// src/host/async-context.js
+import { MessageChannel } from "node:worker_threads";
+var jobs = /* @__PURE__ */ new Map();
+var sequence = 0;
+var channel = new MessageChannel();
+channel.port1.on("message", (id) => {
+  const job = jobs.get(id);
+  jobs.delete(id);
+  job?.();
+});
+channel.port1.unref();
+function outsideAsyncContext(operation) {
+  return new Promise((resolve, reject) => {
+    const id = ++sequence;
+    jobs.set(id, () => {
+      Promise.resolve().then(operation).then(resolve, reject);
+    });
+    channel.port2.postMessage(id);
+  });
+}
+
+// src/host/agents.js
 function hash8(value) {
   return createHash3("sha256").update(value).digest("hex").slice(0, 8);
 }
@@ -9756,7 +9795,7 @@ function supportedMcp(mcp, allowLocal) {
 }
 function agentCompatibility(detail, { allowLocal = false } = {}) {
   const issues = [];
-  if (detail.framework) issues.push({ level: "info", text: `\u539F\u6846\u67B6 ${detail.framework} \u4E0D\u4F1A\u5728 DSH \u4E2D\u8FD0\u884C\uFF1B\u5C06\u8F6C\u6362\u4E3A DSH \u539F\u751F\u9884\u8BBE\u3002` });
+  if (detail.framework) issues.push({ level: "info", text: `\u539F\u6846\u67B6 ${detail.framework} \u4E0D\u4F1A\u5728 DSH \u4E2D\u8FD0\u884C\uFF1B\u5C06\u8F6C\u6362\u4E3A\u5B98\u65B9 DSH \u6A21\u5F0F\u3002` });
   if (detail.models?.length) issues.push({ level: "info", text: "\u6A21\u578B\u914D\u7F6E\u4EC5\u4F5C\u5EFA\u8BAE\uFF0C\u4E0D\u4F1A\u81EA\u52A8\u6539\u52A8 DSH \u7684\u6A21\u578B\u9009\u62E9\u6216\u5BC6\u94A5\u3002" });
   const unsupportedFiles = (detail.systemFiles || []).filter((file) => !/\.md$/i.test(file.name));
   if (unsupportedFiles.length) issues.push({ level: "warn", text: `\u4EE5\u4E0B\u7CFB\u7EDF\u6587\u4EF6\u4E0D\u4F1A\u6CE8\u5165\u89D2\u8272\u63D0\u793A\uFF1A${unsupportedFiles.map((file) => file.name).join("\u3001")}` });
@@ -9841,10 +9880,13 @@ async function buildAgentPackage({ detail, sourceId, dataRoot, allowLocal = fals
   const digest = hash8(sourceId);
   const packageName = `dsh-modelscope-agent-${digest}`;
   const presetId = `ms-${digest}`;
-  const dir = path4.join(dataRoot, "agents", digest);
-  const packageDir = path4.join(dir, "package");
-  await fs4.rm(packageDir, { recursive: true, force: true });
-  await fs4.mkdir(packageDir, { recursive: true });
+  const revisionsRoot = path4.join(dataRoot, "agents", digest, "revisions");
+  const revisionId = `${Date.now().toString(36)}-${randomUUID().slice(0, 8)}`;
+  const revisionDir = path4.join(revisionsRoot, revisionId);
+  const packageDir = path4.join(revisionDir, "package");
+  const buildDir = path4.join(revisionsRoot, `.build-${randomUUID()}`);
+  const buildPackageDir = path4.join(buildDir, "package");
+  await fs4.mkdir(buildPackageDir, { recursive: true });
   const plugins = [];
   const persona = personaFor(detail);
   if (persona) plugins.push({ id: "ms-persona", name: "@deepseek-ai/dsh-persona", config: { prefix: persona } });
@@ -9859,7 +9901,8 @@ async function buildAgentPackage({ detail, sourceId, dataRoot, allowLocal = fals
   );
   if (detail.skills?.length) {
     const skillsDir = path4.join(packageDir, "skills");
-    await fs4.mkdir(skillsDir, { recursive: true });
+    const buildSkillsDir = path4.join(buildPackageDir, "skills");
+    await fs4.mkdir(buildSkillsDir, { recursive: true });
     let index = 0;
     for (const skill of detail.skills) {
       index += 1;
@@ -9867,7 +9910,7 @@ async function buildAgentPackage({ detail, sourceId, dataRoot, allowLocal = fals
       const body = stripFrontmatter(skill.content);
       const content = `${yamlFrontmatter({ name, description: skill.description || `Imported from ModelScope agent ${detail.name || sourceId}.` })}${body.trim()}
 `;
-      const skillDir = path4.join(skillsDir, name);
+      const skillDir = path4.join(buildSkillsDir, name);
       await fs4.mkdir(skillDir, { recursive: true });
       await fs4.writeFile(path4.join(skillDir, "SKILL.md"), content);
     }
@@ -9910,9 +9953,9 @@ async function buildAgentPackage({ detail, sourceId, dataRoot, allowLocal = fals
     description: `DSH preset generated from ModelScope agent ${sourceId}`,
     dsh: { bundle: { patch: "./cordis.patch.yml" } }
   };
-  await fs4.writeFile(path4.join(packageDir, "package.json"), JSON.stringify(manifest, null, 2));
-  await fs4.writeFile(path4.join(packageDir, "cordis.patch.yml"), JSON.stringify(patch, null, 2));
-  const referenceDir = path4.join(packageDir, "reference");
+  await fs4.writeFile(path4.join(buildPackageDir, "package.json"), JSON.stringify(manifest, null, 2));
+  await fs4.writeFile(path4.join(buildPackageDir, "cordis.patch.yml"), JSON.stringify(patch, null, 2));
+  const referenceDir = path4.join(buildPackageDir, "reference");
   const unsupported = (detail.systemFiles || []).filter((file) => !/\.md$/i.test(file.name));
   if (unsupported.length) {
     await fs4.mkdir(referenceDir, { recursive: true });
@@ -9921,11 +9964,18 @@ async function buildAgentPackage({ detail, sourceId, dataRoot, allowLocal = fals
       await fs4.writeFile(path4.join(referenceDir, safe), file.content);
     }
   }
-  return { packageName, presetId, packageDir, digest, plugins: plugins.length };
+  try {
+    await fs4.rename(buildDir, revisionDir);
+  } catch (error) {
+    await fs4.rm(buildDir, { recursive: true, force: true }).catch(() => {
+    });
+    throw error;
+  }
+  return { packageName, presetId, packageDir, revisionDir, digest, plugins: plugins.length };
 }
 async function installAgentPackage({ prepared, pluginManager }) {
-  const result = await pluginManager.installBundle(prepared.packageDir, { enabled: true, saveExact: true });
-  if (result.application === "failed") {
+  const result = await outsideAsyncContext(() => pluginManager.installBundle(prepared.packageDir, { enabled: true, saveExact: true }));
+  if (!["applied", "restart-required"].includes(result.application)) {
     const detail = result.error?.diagnostic || result.packageResult?.output || "DSH \u63D2\u4EF6\u7BA1\u7406\u5668\u62D2\u7EDD\u5B89\u88C5\u8BE5 Agent \u9884\u8BBE\u3002";
     throw new Error(detail);
   }
@@ -9934,7 +9984,8 @@ async function installAgentPackage({ prepared, pluginManager }) {
     target: {
       bundleName: prepared.packageName,
       presetId: prepared.presetId,
-      path: prepared.packageDir
+      path: prepared.packageDir,
+      ...prepared.revisionDir ? { revisionDir: prepared.revisionDir } : {}
     },
     needsRestart: result.application === "restart-required",
     application: result.application
@@ -9942,17 +9993,80 @@ async function installAgentPackage({ prepared, pluginManager }) {
 }
 async function removeAgentPackage(installation, { pluginManager }) {
   const name = installation?.target?.bundleName;
-  if (!name) return;
-  const result = await pluginManager.removeBundle(name);
+  if (!name) throw new Error("\u5B89\u88C5\u8BB0\u5F55\u7F3A\u5C11 Agent bundle \u540D\u79F0\u3002");
+  const result = await outsideAsyncContext(() => pluginManager.removeBundle(name));
   if (result.application === "failed") throw new Error(result.error?.diagnostic || "\u65E0\u6CD5\u79FB\u9664 Agent \u9884\u8BBE\u3002");
-  const dir = installation?.target?.path ? path4.dirname(installation.target.path) : void 0;
-  if (dir) await fs4.rm(dir, { recursive: true, force: true }).catch(() => {
-  });
+  return {
+    application: result.application,
+    needsRestart: result.application === "restart-required"
+  };
+}
+function targetRevisionDir(target) {
+  if (!target) return void 0;
+  if (target.revisionDir) return target.revisionDir;
+  if (target.path) return target.path;
+  return void 0;
+}
+async function removeAgentRevision(target, dataRoot) {
+  const dir = targetRevisionDir(target);
+  if (!dir) return false;
+  const agentsRoot = path4.resolve(dataRoot, "agents");
+  const resolved = path4.resolve(dir);
+  if (resolved === agentsRoot || !resolved.startsWith(`${agentsRoot}${path4.sep}`)) return false;
+  await fs4.rm(resolved, { recursive: true, force: true });
+  return true;
+}
+async function inspectAgentInstallation(entry, { pluginManager, agentPresets }) {
+  const target = entry?.target;
+  if (!target?.bundleName || !target?.presetId) {
+    return { state: "unknown", ready: false, error: "\u5B89\u88C5\u8BB0\u5F55\u7F3A\u5C11 Agent \u9884\u8BBE\u4FE1\u606F\u3002", pendingAction: entry?.pending?.action };
+  }
+  const pendingAction = entry.pending?.action;
+  if (!pluginManager) return { state: "unknown", ready: false, presetId: target.presetId, pendingAction, error: "\u5F53\u524D DSH profile \u6CA1\u6709\u63D2\u4EF6\u7BA1\u7406\u5668\u3002" };
+  let bundles = [];
+  try {
+    bundles = await pluginManager.listBundles({ names: [target.bundleName] });
+  } catch (error) {
+    return { state: "unknown", ready: false, presetId: target.presetId, pendingAction, error: error.message || String(error) };
+  }
+  const bundle = bundles.find((item) => item.name === target.bundleName);
+  if (pendingAction === "remove") {
+    return bundle ? { state: "restart-required", ready: false, presetId: target.presetId, pendingAction, error: bundle.error?.diagnostic } : { state: "missing", ready: false, presetId: target.presetId, pendingAction };
+  }
+  if (!bundle) {
+    return { state: entry.state === "restart-required" ? "restart-required" : "missing", ready: false, presetId: target.presetId, pendingAction };
+  }
+  if (bundle.enabled === false) return { state: "off", ready: false, presetId: target.presetId, pendingAction };
+  if (!agentPresets) return { state: "unknown", ready: false, presetId: target.presetId, pendingAction, error: "\u5F53\u524D DSH profile \u6CA1\u6709 Agent \u6A21\u5F0F\u6CE8\u518C\u8868\u3002" };
+  try {
+    const roster = await agentPresets.list();
+    const preset = roster.find((item) => item.id === target.presetId);
+    if (!preset) {
+      return {
+        state: pendingAction ? "restart-required" : "failed",
+        ready: false,
+        presetId: target.presetId,
+        pendingAction,
+        error: pendingAction ? void 0 : bundle.error?.diagnostic || "DSH \u5C1A\u672A\u5728 Agent \u6A21\u5F0F\u5217\u8868\u4E2D\u52A0\u8F7D\u8BE5\u9884\u8BBE\u3002"
+      };
+    }
+    await agentPresets.resolve(target.presetId);
+    if (pendingAction) return { state: "installed", ready: true, presetId: target.presetId, presetName: preset.name, pendingAction };
+    return { state: "installed", ready: true, presetId: target.presetId, presetName: preset.name };
+  } catch (error) {
+    return {
+      state: "failed",
+      ready: false,
+      presetId: target.presetId,
+      pendingAction,
+      error: error?.message || String(error) || bundle.error?.diagnostic
+    };
+  }
 }
 
 // src/host/service.js
 var TOKEN_REF = "DSH_MODELSCOPE_API_TOKEN";
-var PLUGIN_VERSION = "0.1.0";
+var PLUGIN_VERSION = true ? "0.2.0" : "0.2.0";
 var AppError = class extends Error {
   constructor(message, code = "modelscope/error", details = {}) {
     super(message);
@@ -9993,6 +10107,8 @@ var ModelScopeService = class {
     await this.ledger.init();
     await fs5.mkdir(this.dataRoot, { recursive: true });
     await bridgePath(this.dataRoot).catch(() => {
+    });
+    await this.reconcileAgentInstallations().catch(() => {
     });
   }
   get connectors() {
@@ -10043,6 +10159,7 @@ var ModelScopeService = class {
     } catch {
       tokenState = "unavailable";
     }
+    await this.ledger.refresh();
     const installations = this.ledger.list();
     return {
       version: PLUGIN_VERSION,
@@ -10128,6 +10245,7 @@ var ModelScopeService = class {
     return detail;
   }
   async cloud() {
+    await this.ledger.refresh();
     const entries = await this.client.cloud();
     const installations = new Map(this.ledger.list().filter((entry) => entry.kind === "mcp").map((entry) => [entry.sourceId, entry]));
     return entries.map((entry) => {
@@ -10145,6 +10263,11 @@ var ModelScopeService = class {
     return `${kind}:${sourceId}${suffix ? `:${suffix}` : ""}`;
   }
   async installations() {
+    await this.ledger.refresh();
+    if (this.ledger.list().some((entry) => entry.kind === "agent" && entry.pending)) {
+      await this.reconcileAgentInstallations().catch(() => {
+      });
+    }
     const entries = this.ledger.list();
     return Promise.all(entries.map(async (entry) => {
       let live = { state: entry.state };
@@ -10152,14 +10275,11 @@ var ModelScopeService = class {
         live = await mcpPresent(this.mcpHost, entry.target.connectorId, entry.target.serverName);
       }
       if (entry.kind === "skill") live = await skillStillPresent(entry);
-      if (entry.kind === "agent" && this.pluginManager) {
-        try {
-          const bundles = await this.pluginManager.listBundles({ names: [entry.target?.bundleName] });
-          const bundle = bundles.find((item) => item.name === entry.target?.bundleName);
-          live = bundle ? { state: bundle.enabled ? "installed" : "off" } : { state: "missing" };
-        } catch {
-          live = { state: "unknown" };
-        }
+      if (entry.kind === "agent") {
+        live = await inspectAgentInstallation(entry, {
+          pluginManager: this.pluginManager,
+          agentPresets: this.ctx.get("agentPresets")
+        });
       }
       return { ...entry, live };
     }));
@@ -10297,6 +10417,7 @@ var ModelScopeService = class {
     const options2 = payload.options || {};
     job.step("resolve", "\u8BFB\u53D6 MCP \u914D\u7F6E");
     const { prepared, sourceId, suffix, fingerprint, displayName } = await this.prepareMcpInstall(id, options2);
+    await this.ledger.refresh();
     const installationId = this.installationId("mcp", sourceId, suffix);
     const existing = this.ledger.get(installationId);
     job.step("write", existing ? "\u66F4\u65B0 DSH MCP \u914D\u7F6E" : "\u5199\u5165 DSH MCP \u914D\u7F6E");
@@ -10321,6 +10442,191 @@ var ModelScopeService = class {
     job.step("verify", "MCP \u5DF2\u5199\u5165\u5E76\u542F\u52A8", "done");
     return { installationId, name: displayName, transport: prepared.transport, note: prepared.note };
   }
+  async cleanupAgentTargets(...targets) {
+    for (const target of targets) {
+      if (!target) continue;
+      await removeAgentRevision(target, this.dataRoot).catch(() => {
+      });
+    }
+  }
+  async reconcileAgentInstallations() {
+    const pluginManager = this.pluginManager;
+    if (!pluginManager) return;
+    await this.ledger.refresh();
+    const entries = this.ledger.list().filter((entry) => entry.kind === "agent" && entry.pending);
+    for (const entry of entries) {
+      let bundles = [];
+      try {
+        bundles = await pluginManager.listBundles({ names: [entry.target?.bundleName] });
+      } catch {
+        continue;
+      }
+      const bundle = bundles.find((item) => item.name === entry.target?.bundleName);
+      if (entry.pending.action === "remove") {
+        if (!bundle) {
+          await this.cleanupAgentTargets(entry.target, entry.pending.previous);
+          await this.ledger.remove(entry.id);
+        }
+        continue;
+      }
+      if (!bundle || bundle.enabled === false) continue;
+      const registry = this.ctx.get("agentPresets");
+      if (!registry || !entry.target?.presetId) continue;
+      try {
+        const roster = await registry.list();
+        if (!roster.some((preset) => preset.id === entry.target.presetId)) continue;
+        await registry.resolve(entry.target.presetId);
+      } catch {
+        continue;
+      }
+      const previous = entry.pending.action === "update" ? entry.pending.previous : void 0;
+      await this.ledger.update(entry.id, { state: "installed", pending: void 0, error: void 0 });
+      await this.cleanupAgentTargets(previous);
+    }
+  }
+  async restoreAgentTarget(target, pluginManager) {
+    if (!target?.path) throw new Error("\u6CA1\u6709\u53EF\u56DE\u6EDA\u7684\u65E7 Agent \u5305\u8DEF\u5F84\u3002");
+    const result = await outsideAsyncContext(() => pluginManager.installBundle(target.path, { enabled: true, saveExact: true }));
+    if (!["applied", "restart-required"].includes(result.application)) {
+      throw new Error(result.error?.diagnostic || result.packageResult?.output || "DSH \u63D2\u4EF6\u7BA1\u7406\u5668\u62D2\u7EDD\u6062\u590D\u65E7\u6A21\u5F0F\u3002");
+    }
+    return result;
+  }
+  async installAgentResource(payload, _signal, job) {
+    const id = cleanText(payload.id, 500);
+    const pluginManager = this.pluginManager;
+    const registry = this.ctx.get("agentPresets");
+    if (!pluginManager) throw new AppError("\u5F53\u524D DSH profile \u6CA1\u6709\u63D2\u4EF6\u7BA1\u7406\u5668\uFF0C\u65E0\u6CD5\u5BFC\u5165\u5B98\u65B9 DSH \u6A21\u5F0F\u3002", "modelscope/plugin-manager-unavailable");
+    if (!registry) throw new AppError("\u5F53\u524D DSH profile \u6CA1\u6709 Agent \u6A21\u5F0F\u6CE8\u518C\u8868\uFF0C\u65E0\u6CD5\u5BFC\u5165\u5B98\u65B9 DSH \u6A21\u5F0F\u3002", "modelscope/agent-presets-unavailable");
+    await this.ledger.refresh();
+    const existing = this.ledger.get(this.installationId("agent", id));
+    if (existing?.pending) {
+      throw new AppError("\u8BE5 Agent \u6709\u4E00\u4E2A\u7B49\u5F85 DSH \u91CD\u542F\u5B8C\u6210\u7684\u53D8\u66F4\uFF0C\u8BF7\u91CD\u542F\u540E\u518D\u7EE7\u7EED\u3002", "modelscope/agent-restart-pending");
+    }
+    job.step("detail", "\u8BFB\u53D6 Agent \u8BE6\u60C5\u5E76\u751F\u6210\u517C\u5BB9\u6027\u62A5\u544A");
+    const detail = await this.client.detail("agent", id);
+    const compatibility = agentCompatibility(detail, { allowLocal: this.config.allowLocalMcp });
+    if (payload.options?.allowPartial !== true && compatibility.partial) {
+      throw new AppError("\u8BE5 Agent \u542B\u672A\u8F6C\u6362\u5185\u5BB9\u3002\u8BF7\u786E\u8BA4\u201C\u53EA\u5B89\u88C5\u53EF\u7528\u90E8\u5206\u201D\u540E\u91CD\u8BD5\u3002", "modelscope/partial-agent", { issues: compatibility.issues });
+    }
+    job.step("prepare", "\u751F\u6210 DSH \u539F\u751F\u6A21\u5F0F\u5305");
+    const prepared = await buildAgentPackage({ detail, sourceId: id, dataRoot: this.dataRoot, allowLocal: this.config.allowLocalMcp });
+    let installed;
+    if (!existing) {
+      try {
+        job.step("install", "\u5B89\u88C5 DSH \u5B98\u65B9\u6A21\u5F0F");
+        installed = await installAgentPackage({ prepared, pluginManager });
+        if (!installed.needsRestart) {
+          job.step("verify", "\u6838\u5BF9\u5B98\u65B9 Agent \u6A21\u5F0F\u6CE8\u518C\u8868");
+          await registry.resolve(prepared.presetId);
+        }
+      } catch (error) {
+        if (installed && !installed.needsRestart) {
+          await removeAgentPackage(installed, { pluginManager }).catch(() => {
+          });
+        }
+        await this.cleanupAgentTargets({ revisionDir: prepared.revisionDir });
+        throw new AppError(`\u5BFC\u5165 DSH \u6A21\u5F0F\u5931\u8D25\uFF1A${error?.message || String(error)}`, error?.code || "modelscope/agent-install-failed");
+      }
+      const pending = installed.needsRestart ? { action: "install", revisionDir: prepared.revisionDir } : void 0;
+      const installationId2 = this.installationId("agent", id);
+      await this.ledger.update(installationId2, {
+        kind: "agent",
+        sourceId: id,
+        name: detail.name || id,
+        state: installed.needsRestart ? "restart-required" : "installed",
+        target: installed.target,
+        ...pending ? { pending } : {},
+        compatibility,
+        error: void 0
+      });
+      job.step("verify", installed.needsRestart ? "\u6A21\u5F0F\u5DF2\u5B89\u88C5\uFF0C\u91CD\u542F DSH \u540E\u53EF\u5728\u65B0\u5EFA\u4F1A\u8BDD\u4E2D\u9009\u62E9" : "\u5B98\u65B9 Agent \u6A21\u5F0F\u5DF2\u53EF\u7528", "done");
+      return {
+        installationId: installationId2,
+        name: detail.name || id,
+        presetId: prepared.presetId,
+        needsRestart: installed.needsRestart,
+        compatibility
+      };
+    }
+    let oldPresent = true;
+    try {
+      const bundles = await pluginManager.listBundles({ names: [existing.target?.bundleName] });
+      oldPresent = bundles.some((item) => item.name === existing.target?.bundleName);
+    } catch {
+    }
+    if (oldPresent) {
+      job.step("replace", "\u4FDD\u7559\u65E7\u6A21\u5F0F\u5E76\u51C6\u5907\u66FF\u6362");
+      let removed;
+      try {
+        removed = await removeAgentPackage(existing, { pluginManager });
+      } catch (error) {
+        await this.cleanupAgentTargets({ revisionDir: prepared.revisionDir });
+        throw new AppError(`\u65E0\u6CD5\u66FF\u6362\u65E7\u6A21\u5F0F\uFF1A${error?.message || String(error)}`, "modelscope/agent-replace-failed");
+      }
+      if (removed.needsRestart) {
+        await this.cleanupAgentTargets({ revisionDir: prepared.revisionDir });
+        throw new AppError("DSH \u9700\u8981\u91CD\u542F\u540E\u624D\u80FD\u66FF\u6362\u6B63\u5728\u4F7F\u7528\u7684\u6A21\u5F0F\u3002\u73B0\u6709\u6A21\u5F0F\u4FDD\u6301\u4E0D\u53D8\uFF1B\u91CD\u542F\u540E\u8BF7\u518D\u8BD5\u3002", "modelscope/agent-replace-restart-required");
+      }
+    }
+    try {
+      job.step("install", "\u5B89\u88C5\u65B0\u7684 DSH \u5B98\u65B9\u6A21\u5F0F");
+      installed = await installAgentPackage({ prepared, pluginManager });
+      if (!installed.needsRestart) {
+        job.step("verify", "\u6838\u5BF9\u5B98\u65B9 Agent \u6A21\u5F0F\u6CE8\u518C\u8868");
+        await registry.resolve(prepared.presetId);
+      }
+    } catch (error) {
+      let rollbackNote = "";
+      if (installed && !installed.needsRestart) {
+        await removeAgentPackage(installed, { pluginManager }).catch(() => {
+        });
+      }
+      await this.cleanupAgentTargets({ revisionDir: prepared.revisionDir });
+      try {
+        const restored = await this.restoreAgentTarget(existing.target, pluginManager);
+        await this.ledger.update(existing.id, {
+          state: restored.application === "restart-required" ? "restart-required" : "installed",
+          error: void 0
+        });
+        rollbackNote = restored.application === "restart-required" ? "\u65E7\u6A21\u5F0F\u5DF2\u4FDD\u7559\uFF0C\u91CD\u542F\u540E\u6062\u590D\u3002" : "\u65E7\u6A21\u5F0F\u5DF2\u6062\u590D\u3002";
+      } catch (rollbackError) {
+        const both = `\u65B0\u6A21\u5F0F\u542F\u7528\u5931\u8D25\uFF1A${error?.message || String(error)}\uFF1B\u65E7\u6A21\u5F0F\u56DE\u6EDA\u5931\u8D25\uFF1A${rollbackError?.message || String(rollbackError)}`;
+        await this.ledger.update(existing.id, { state: "failed", error: both }).catch(() => {
+        });
+        throw new AppError(both, "modelscope/agent-rollback-failed");
+      }
+      throw new AppError(`\u66F4\u65B0 DSH \u6A21\u5F0F\u5931\u8D25\uFF1A${error?.message || String(error)}\u3002${rollbackNote}`, "modelscope/agent-update-failed");
+    }
+    const installationId = existing.id;
+    if (installed.needsRestart) {
+      await this.ledger.update(installationId, {
+        kind: "agent",
+        sourceId: id,
+        name: detail.name || id,
+        state: "restart-required",
+        target: installed.target,
+        pending: { action: "update", revisionDir: prepared.revisionDir, previous: existing.target },
+        compatibility,
+        error: void 0
+      });
+      job.step("verify", "\u65B0\u6A21\u5F0F\u5DF2\u5B89\u88C5\uFF0C\u91CD\u542F DSH \u540E\u751F\u6548", "done");
+      return { installationId, name: detail.name || id, presetId: prepared.presetId, needsRestart: true, compatibility };
+    }
+    await this.ledger.update(installationId, {
+      kind: "agent",
+      sourceId: id,
+      name: detail.name || id,
+      state: "installed",
+      target: installed.target,
+      pending: void 0,
+      compatibility,
+      error: void 0
+    });
+    await this.cleanupAgentTargets(existing.target);
+    job.step("verify", "\u66F4\u65B0\u7684\u5B98\u65B9 Agent \u6A21\u5F0F\u5DF2\u53EF\u7528", "done");
+    return { installationId, name: detail.name || id, presetId: prepared.presetId, needsRestart: false, compatibility };
+  }
   async installResource(payload, signal, job) {
     const kind = payload.kind;
     const id = cleanText(payload.id, 500);
@@ -10329,68 +10635,34 @@ var ModelScopeService = class {
     if (kind === "skill") {
       if (!this.client) throw new AppError("ModelScope \u5BA2\u6237\u7AEF\u4E0D\u53EF\u7528\u3002", "modelscope/unavailable");
       job.step("detail", "\u8BFB\u53D6\u6280\u80FD\u8BE6\u60C5");
-      const detail2 = await this.client.detail("skill", id, signal);
+      const detail = await this.client.detail("skill", id, signal);
       job.step("download", "\u4E0B\u8F7D\u5E76\u6821\u9A8C\u6280\u80FD\u5305");
-      const installed2 = await installSkill({
+      const installed = await installSkill({
         client: this.client,
         id,
-        detail: detail2,
+        detail,
         root: this.skillRoot,
         home: this.home,
         signal
       });
-      const installationId2 = this.installationId("skill", id);
-      await this.ledger.update(installationId2, {
+      const installationId = this.installationId("skill", id);
+      await this.ledger.update(installationId, {
         kind: "skill",
         sourceId: id,
-        name: detail2.name || id,
+        name: detail.name || id,
         state: "installed",
-        target: installed2.target,
-        manifest: installed2.manifest,
+        target: installed.target,
+        manifest: installed.manifest,
         error: void 0
       });
       job.step("verify", "\u6280\u80FD\u5DF2\u5B89\u88C5\u5230 DSH \u6280\u80FD\u76EE\u5F55", "done");
-      return { installationId: installationId2, name: detail2.name || id, skillName: installed2.target.skillName };
+      return { installationId, name: detail.name || id, skillName: installed.target.skillName };
     }
-    job.step("detail", "\u8BFB\u53D6 Agent \u8BE6\u60C5\u5E76\u751F\u6210\u517C\u5BB9\u6027\u62A5\u544A");
-    const detail = await this.client.detail("agent", id, signal);
-    const compatibility = agentCompatibility(detail, { allowLocal: this.config.allowLocalMcp });
-    if (payload.options?.allowPartial !== true && compatibility.partial) {
-      throw new AppError("\u8BE5 Agent \u542B\u672A\u8F6C\u6362\u5185\u5BB9\u3002\u8BF7\u786E\u8BA4\u201C\u53EA\u5B89\u88C5\u53EF\u7528\u90E8\u5206\u201D\u540E\u91CD\u8BD5\u3002", "modelscope/partial-agent", { issues: compatibility.issues });
-    }
-    if (!this.pluginManager) throw new AppError("\u5F53\u524D DSH profile \u6CA1\u6709\u63D2\u4EF6\u7BA1\u7406\u5668\uFF0C\u65E0\u6CD5\u5B89\u88C5 Agent \u9884\u8BBE\u3002", "modelscope/plugin-manager-unavailable");
-    const existing = this.ledger.get(this.installationId("agent", id));
-    if (existing?.target?.bundleName && this.pluginManager) {
-      job.step("replace", "\u79FB\u9664\u65E7\u7684 Agent \u9884\u8BBE");
-      await removeAgentPackage(existing, { pluginManager: this.pluginManager }).catch(() => {
-      });
-    }
-    const prepared = await buildAgentPackage({ detail, sourceId: id, dataRoot: this.dataRoot, allowLocal: this.config.allowLocalMcp });
-    job.step("install", "\u5B89\u88C5 DSH Agent \u9884\u8BBE");
-    const installed = await installAgentPackage({ prepared, pluginManager: this.pluginManager });
-    try {
-      const registry = this.ctx.get("agentPresets");
-      if (registry) await registry.resolve(prepared.presetId);
-    } catch (error) {
-      await removeAgentPackage(installed, { pluginManager: this.pluginManager }).catch(() => {
-      });
-      throw new AppError(`Agent \u9884\u8BBE\u6FC0\u6D3B\u5931\u8D25\uFF1A${error.message}`, "modelscope/agent-activation-failed");
-    }
-    const installationId = this.installationId("agent", id);
-    await this.ledger.update(installationId, {
-      kind: "agent",
-      sourceId: id,
-      name: detail.name || id,
-      state: installed.needsRestart ? "restart-required" : "installed",
-      target: installed.target,
-      compatibility,
-      error: void 0
-    });
-    job.step("verify", installed.needsRestart ? "\u9884\u8BBE\u5DF2\u5B89\u88C5\uFF0C\u91CD\u542F DSH \u540E\u751F\u6548" : "\u9884\u8BBE\u5DF2\u5B89\u88C5", "done");
-    return { installationId, name: detail.name || id, presetId: prepared.presetId, needsRestart: installed.needsRestart, compatibility };
+    return this.installAgentResource(payload, signal, job);
   }
   async syncCloud(_payload, signal, job) {
     job.step("list", "\u8BFB\u53D6 ModelScope \u4E91\u90E8\u7F72 MCP");
+    await this.ledger.refresh();
     const entries = await this.client.cloud();
     let changed = 0;
     let skipped = 0;
@@ -10427,6 +10699,7 @@ var ModelScopeService = class {
   }
   async removeInstallation(payload) {
     const id = cleanText(payload.installationId, 1e3);
+    await this.ledger.refresh();
     const entry = this.ledger.get(id);
     if (!entry) throw new AppError("\u627E\u4E0D\u5230\u8BE5\u5B89\u88C5\u8BB0\u5F55\u3002", "modelscope/not-found");
     if (entry.kind === "mcp") try {
@@ -10435,15 +10708,23 @@ var ModelScopeService = class {
       if (!/not found|不存在/i.test(error?.message || "")) throw error;
     }
     if (entry.kind === "skill") await removeSkill(entry, { root: this.skillRoot });
-    if (entry.kind === "agent") await removeAgentPackage(entry, { pluginManager: this.pluginManager });
+    if (entry.kind === "agent") {
+      if (entry.pending) throw new AppError("\u8BE5 Agent \u6709\u4E00\u4E2A\u7B49\u5F85 DSH \u91CD\u542F\u5B8C\u6210\u7684\u53D8\u66F4\uFF0C\u8BF7\u91CD\u542F\u540E\u518D\u7EE7\u7EED\u3002", "modelscope/agent-restart-pending");
+      const result = await removeAgentPackage(entry, { pluginManager: this.pluginManager });
+      if (result.needsRestart) {
+        await this.ledger.update(id, { state: "restart-required", pending: { action: "remove" }, error: void 0 });
+        return { removed: id, needsRestart: true };
+      }
+      await this.cleanupAgentTargets(entry.target);
+    }
     await this.ledger.remove(id);
-    return { removed: id };
+    return { removed: id, needsRestart: false };
   }
   async start(payload) {
     const input = requireObject(payload);
     const type = cleanText(input.type, 30);
     if (!["install", "sync-cloud", "remove", "update"].includes(type)) throw new AppError("\u672A\u77E5\u64CD\u4F5C\u3002", "modelscope/bad-request");
-    const id = randomUUID();
+    const id = randomUUID2();
     const job = {
       id,
       type,
@@ -10470,6 +10751,7 @@ var ModelScopeService = class {
         else if (type === "sync-cloud") result = await this.syncCloud(input, controller.signal, job);
         else if (type === "remove") result = await this.removeInstallation(input);
         else if (type === "update") {
+          await this.ledger.refresh();
           const entry = this.ledger.get(cleanText(input.installationId, 1e3));
           if (!entry) throw new AppError("\u627E\u4E0D\u5230\u8BE5\u5B89\u88C5\u8BB0\u5F55\u3002", "modelscope/not-found");
           if (entry.kind === "mcp") {

@@ -1,6 +1,7 @@
-import { createHash } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
+import { outsideAsyncContext } from './async-context.js'
 import { bridgePath, validateRemoteUrl } from './mcp.js'
 
 function hash8(value) {
@@ -46,7 +47,7 @@ function supportedMcp(mcp, allowLocal) {
 
 export function agentCompatibility(detail, { allowLocal = false } = {}) {
   const issues = []
-  if (detail.framework) issues.push({ level: 'info', text: `原框架 ${detail.framework} 不会在 DSH 中运行；将转换为 DSH 原生预设。` })
+  if (detail.framework) issues.push({ level: 'info', text: `原框架 ${detail.framework} 不会在 DSH 中运行；将转换为官方 DSH 模式。` })
   if (detail.models?.length) issues.push({ level: 'info', text: '模型配置仅作建议，不会自动改动 DSH 的模型选择或密钥。' })
   const unsupportedFiles = (detail.systemFiles || []).filter((file) => !/\.md$/i.test(file.name))
   if (unsupportedFiles.length) issues.push({ level: 'warn', text: `以下系统文件不会注入角色提示：${unsupportedFiles.map((file) => file.name).join('、')}` })
@@ -132,10 +133,13 @@ export async function buildAgentPackage({ detail, sourceId, dataRoot, allowLocal
   const digest = hash8(sourceId)
   const packageName = `dsh-modelscope-agent-${digest}`
   const presetId = `ms-${digest}`
-  const dir = path.join(dataRoot, 'agents', digest)
-  const packageDir = path.join(dir, 'package')
-  await fs.rm(packageDir, { recursive: true, force: true })
-  await fs.mkdir(packageDir, { recursive: true })
+  const revisionsRoot = path.join(dataRoot, 'agents', digest, 'revisions')
+  const revisionId = `${Date.now().toString(36)}-${randomUUID().slice(0, 8)}`
+  const revisionDir = path.join(revisionsRoot, revisionId)
+  const packageDir = path.join(revisionDir, 'package')
+  const buildDir = path.join(revisionsRoot, `.build-${randomUUID()}`)
+  const buildPackageDir = path.join(buildDir, 'package')
+  await fs.mkdir(buildPackageDir, { recursive: true })
   const plugins = []
   const persona = personaFor(detail)
   if (persona) plugins.push({ id: 'ms-persona', name: '@deepseek-ai/dsh-persona', config: { prefix: persona } })
@@ -150,14 +154,15 @@ export async function buildAgentPackage({ detail, sourceId, dataRoot, allowLocal
   )
   if (detail.skills?.length) {
     const skillsDir = path.join(packageDir, 'skills')
-    await fs.mkdir(skillsDir, { recursive: true })
+    const buildSkillsDir = path.join(buildPackageDir, 'skills')
+    await fs.mkdir(buildSkillsDir, { recursive: true })
     let index = 0
     for (const skill of detail.skills) {
       index += 1
       const name = `ms-${slug(skill.name, 30)}-${hash8(`${sourceId}:${skill.name}`).slice(0, 4)}`
       const body = stripFrontmatter(skill.content)
       const content = `${yamlFrontmatter({ name, description: skill.description || `Imported from ModelScope agent ${detail.name || sourceId}.` })}${body.trim()}\n`
-      const skillDir = path.join(skillsDir, name)
+      const skillDir = path.join(buildSkillsDir, name)
       await fs.mkdir(skillDir, { recursive: true })
       await fs.writeFile(path.join(skillDir, 'SKILL.md'), content)
     }
@@ -200,9 +205,9 @@ export async function buildAgentPackage({ detail, sourceId, dataRoot, allowLocal
     description: `DSH preset generated from ModelScope agent ${sourceId}`,
     dsh: { bundle: { patch: './cordis.patch.yml' } },
   }
-  await fs.writeFile(path.join(packageDir, 'package.json'), JSON.stringify(manifest, null, 2))
-  await fs.writeFile(path.join(packageDir, 'cordis.patch.yml'), JSON.stringify(patch, null, 2))
-  const referenceDir = path.join(packageDir, 'reference')
+  await fs.writeFile(path.join(buildPackageDir, 'package.json'), JSON.stringify(manifest, null, 2))
+  await fs.writeFile(path.join(buildPackageDir, 'cordis.patch.yml'), JSON.stringify(patch, null, 2))
+  const referenceDir = path.join(buildPackageDir, 'reference')
   const unsupported = (detail.systemFiles || []).filter((file) => !/\.md$/i.test(file.name))
   if (unsupported.length) {
     await fs.mkdir(referenceDir, { recursive: true })
@@ -211,12 +216,18 @@ export async function buildAgentPackage({ detail, sourceId, dataRoot, allowLocal
       await fs.writeFile(path.join(referenceDir, safe), file.content)
     }
   }
-  return { packageName, presetId, packageDir, digest, plugins: plugins.length }
+  try {
+    await fs.rename(buildDir, revisionDir)
+  } catch (error) {
+    await fs.rm(buildDir, { recursive: true, force: true }).catch(() => {})
+    throw error
+  }
+  return { packageName, presetId, packageDir, revisionDir, digest, plugins: plugins.length }
 }
 
 export async function installAgentPackage({ prepared, pluginManager }) {
-  const result = await pluginManager.installBundle(prepared.packageDir, { enabled: true, saveExact: true })
-  if (result.application === 'failed') {
+  const result = await outsideAsyncContext(() => pluginManager.installBundle(prepared.packageDir, { enabled: true, saveExact: true }))
+  if (!['applied', 'restart-required'].includes(result.application)) {
     const detail = result.error?.diagnostic || result.packageResult?.output || 'DSH 插件管理器拒绝安装该 Agent 预设。'
     throw new Error(detail)
   }
@@ -226,6 +237,7 @@ export async function installAgentPackage({ prepared, pluginManager }) {
       bundleName: prepared.packageName,
       presetId: prepared.presetId,
       path: prepared.packageDir,
+      ...(prepared.revisionDir ? { revisionDir: prepared.revisionDir } : {}),
     },
     needsRestart: result.application === 'restart-required',
     application: result.application,
@@ -234,9 +246,78 @@ export async function installAgentPackage({ prepared, pluginManager }) {
 
 export async function removeAgentPackage(installation, { pluginManager }) {
   const name = installation?.target?.bundleName
-  if (!name) return
-  const result = await pluginManager.removeBundle(name)
+  if (!name) throw new Error('安装记录缺少 Agent bundle 名称。')
+  const result = await outsideAsyncContext(() => pluginManager.removeBundle(name))
   if (result.application === 'failed') throw new Error(result.error?.diagnostic || '无法移除 Agent 预设。')
-  const dir = installation?.target?.path ? path.dirname(installation.target.path) : undefined
-  if (dir) await fs.rm(dir, { recursive: true, force: true }).catch(() => {})
+  return {
+    application: result.application,
+    needsRestart: result.application === 'restart-required',
+  }
+}
+
+function targetRevisionDir(target) {
+  if (!target) return undefined
+  if (target.revisionDir) return target.revisionDir
+  if (target.path) return target.path
+  return undefined
+}
+
+export async function removeAgentRevision(target, dataRoot) {
+  const dir = targetRevisionDir(target)
+  if (!dir) return false
+  const agentsRoot = path.resolve(dataRoot, 'agents')
+  const resolved = path.resolve(dir)
+  if (resolved === agentsRoot || !resolved.startsWith(`${agentsRoot}${path.sep}`)) return false
+  await fs.rm(resolved, { recursive: true, force: true })
+  return true
+}
+
+export async function inspectAgentInstallation(entry, { pluginManager, agentPresets }) {
+  const target = entry?.target
+  if (!target?.bundleName || !target?.presetId) {
+    return { state: 'unknown', ready: false, error: '安装记录缺少 Agent 预设信息。', pendingAction: entry?.pending?.action }
+  }
+  const pendingAction = entry.pending?.action
+  if (!pluginManager) return { state: 'unknown', ready: false, presetId: target.presetId, pendingAction, error: '当前 DSH profile 没有插件管理器。' }
+  let bundles = []
+  try {
+    bundles = await pluginManager.listBundles({ names: [target.bundleName] })
+  } catch (error) {
+    return { state: 'unknown', ready: false, presetId: target.presetId, pendingAction, error: error.message || String(error) }
+  }
+  const bundle = bundles.find((item) => item.name === target.bundleName)
+  if (pendingAction === 'remove') {
+    return bundle
+      ? { state: 'restart-required', ready: false, presetId: target.presetId, pendingAction, error: bundle.error?.diagnostic }
+      : { state: 'missing', ready: false, presetId: target.presetId, pendingAction }
+  }
+  if (!bundle) {
+    return { state: entry.state === 'restart-required' ? 'restart-required' : 'missing', ready: false, presetId: target.presetId, pendingAction }
+  }
+  if (bundle.enabled === false) return { state: 'off', ready: false, presetId: target.presetId, pendingAction }
+  if (!agentPresets) return { state: 'unknown', ready: false, presetId: target.presetId, pendingAction, error: '当前 DSH profile 没有 Agent 模式注册表。' }
+  try {
+    const roster = await agentPresets.list()
+    const preset = roster.find((item) => item.id === target.presetId)
+    if (!preset) {
+      return {
+        state: pendingAction ? 'restart-required' : 'failed',
+        ready: false,
+        presetId: target.presetId,
+        pendingAction,
+        error: pendingAction ? undefined : (bundle.error?.diagnostic || 'DSH 尚未在 Agent 模式列表中加载该预设。'),
+      }
+    }
+    await agentPresets.resolve(target.presetId)
+    if (pendingAction) return { state: 'installed', ready: true, presetId: target.presetId, presetName: preset.name, pendingAction }
+    return { state: 'installed', ready: true, presetId: target.presetId, presetName: preset.name }
+  } catch (error) {
+    return {
+      state: 'failed',
+      ready: false,
+      presetId: target.presetId,
+      pendingAction,
+      error: error?.message || String(error) || bundle.error?.diagnostic,
+    }
+  }
 }

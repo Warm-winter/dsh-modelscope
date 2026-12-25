@@ -1,6 +1,6 @@
 # ModelScope Hub — details
 
-ModelScope Hub adds three tabs to the built-in **Plugins** page: MCP, Skills and Agents. The tabs talk to a Host-side service through the authenticated DSH connection; the browser never writes profile files or handles ModelScope credentials.
+ModelScope Hub adds one **ModelScope** tab to the built-in **Plugins** page. Inside that page, MCP, Skills and Agents are separate sections with keyboard-accessible tabs. The page talks to a Host-side service through the authenticated DSH connection; the browser never writes profile files or handles ModelScope credentials.
 
 ## MCP
 
@@ -38,7 +38,9 @@ ModelScope Agent details contain a mixture of framework configuration, Markdown 
 4. Adds a conservative set of standard DSH tools (filesystem, web, skill and one platform shell).
 5. Writes a compatibility report for models, unknown files, unsupported transports and missing required configuration.
 
-The result is a normal DSH bundle installed through the plugin manager, not executable ModelScope code. Model recommendations are not applied. Unsupported components are never silently discarded: they are listed before installation, and a partial install requires an explicit checkbox.
+The result is a normal DSH bundle installed through the plugin manager, containing an official `@deepseek-ai/dsh-agent-preset` declaration. It therefore appears in DSH's new-session mode picker beside built-in modes. It is not executable ModelScope code. Model recommendations are not applied. Unsupported components are never silently discarded: they are listed before installation, and a partial install requires an explicit checkbox.
+
+Each import is built in its own revision directory before the current bundle is replaced. The plugin reports a mode as installed only when the bundle is enabled and DSH's official `agentPresets` roster can resolve it. A restart-required install, update or removal is recorded as pending; files still referenced by the current process stay in place, and startup reconciliation checks DSH again before clearing the pending state or deleting a revision. A failed replacement attempts to restore the previous version and reports both failures if rollback is not possible.
 
 ## Failure and recovery
 
@@ -46,7 +48,7 @@ The result is a normal DSH bundle installed through the plugin manager, not exec
 - A DSH restart loses the in-memory job log. The installation ledger remains, and status is re-read from DSH rather than inferred from the lost job.
 - MCP installation waits for a real connected MCP view and reports a timeout or startup error instead of only reporting that config was written.
 - Skill updates restore the previous directory if the replacement fails.
-- Agent updates remove the old preset and reinstall; a failure is reported with the plugin manager's diagnostic. Existing sessions retain their old preset revision.
+- An Agent import/update may cause DSH to reload itself. The operation log is in memory, so after reconnecting the page re-reads DSH's actual installation and mode status instead of treating a missing operation as a success. Existing sessions retain their old mode revision.
 
 ## Privacy
 

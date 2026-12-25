@@ -1,0 +1,63 @@
+{
+  "format": 1,
+  "title": {
+    "en": "ModelScope Hub Test Index",
+    "zh": "魔搭社区测试索引"
+  },
+  "description": {
+    "en": "Local Discover-format index used by the isolated end-to-end test.",
+    "zh": "隔离端到端测试使用的本地 Discover 格式索引。"
+  },
+  "metadata": {
+    "categories": {
+      "market": {
+        "title": {
+          "en": "Plugin market",
+          "zh": "插件市场"
+        }
+      }
+    }
+  },
+  "plugins": [
+    {
+      "name": "dsh-modelscope-hub",
+      "title": {
+        "en": "ModelScope",
+        "zh": "魔搭社区"
+      },
+      "description": {
+        "en": "ModelScope MCP, skills and official DSH modes in one Plugins tab.",
+        "zh": "在统一的插件页中导入魔搭社区 MCP、Skills 与官方 DSH 模式。"
+      },
+      "author": "Warm-winter",
+      "homepage": "https://github.com/Warm-winter/dsh-modelscope",
+      "repository": {
+        "url": "https://github.com/Warm-winter/dsh-modelscope"
+      },
+      "metadata": {
+        "category": "market",
+        "keywords": [
+          "modelscope",
+          "mcp",
+          "skills",
+          "agents"
+        ],
+        "labels": [],
+        "sortKeys": {}
+      },
+      "versions": [
+        {
+          "version": "0.2.0",
+          "publishTimestamp": 1798137600,
+          "source": {
+            "type": "npm",
+            "registry": "http://127.0.0.1:4873"
+          },
+          "engines": {
+            "dsh": "^0.3.0-rc.4"
+          }
+        }
+      ]
+    }
+  ]
+}
